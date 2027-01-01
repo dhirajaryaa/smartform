@@ -10,12 +10,9 @@ import {
   EyeOffIcon,
   EyeOnIcon,
   KeyLeftIcon,
-  LaptopIcon,
-  MoonIcon,
   QuestionMarkCircleIcon,
   RefreshIcon,
   ServerIcon,
-  SunIcon,
 } from '@pikaicons/core-free';
 import { DEFAULT_MODELS, PROVIDERS } from '@/ai/providers';
 import {
@@ -26,10 +23,10 @@ import {
   ProviderSettings,
   ResolvedAIConfig,
 } from '@/ai/types';
+import ThemeSwitcher from '@/components/ThemeSwitcher';
 import {
   DEFAULT_GRABMAIL_DOMAIN,
   SmartFormPreferences,
-  ThemeMode,
 } from '@/lib/storage';
 import {
   containsUnsafeMarkup,
@@ -44,14 +41,8 @@ const PROVIDER_CARDS: ReadonlyArray<{
   id: ProviderName;
   title: string;
   subtitle: string;
-  badge?: string;
 }> = [
-  {
-    id: 'openrouter',
-    title: 'OpenRouter Free',
-    subtitle: ':free catalog',
-    badge: 'Free',
-  },
+  { id: 'openrouter', title: 'OpenRouter Free', subtitle: ':free catalog' },
   { id: 'custom', title: 'Custom / Local', subtitle: 'Ollama, LM Studio, BYOK' },
 ];
 
@@ -322,16 +313,16 @@ function SettingsTab({
     !currentConfig.model.trim().endsWith(':free');
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {/* Provider Switcher */}
       <fieldset className="m-0 border-0 p-0">
-        <legend className="block text-[12.5px] font-semibold text-[var(--sf-ink)] mb-1.5">
+        <legend className="block text-[13px] font-medium tracking-[-0.01em] text-[var(--sf-ink)] mb-2">
           AI Provider
         </legend>
         <div
           role="radiogroup"
           aria-label="AI provider"
-          className="grid grid-cols-2 gap-1.5"
+          className="grid grid-cols-2 gap-2"
         >
           {PROVIDER_CARDS.map((card) => {
             const selected = provider === card.id;
@@ -339,7 +330,7 @@ function SettingsTab({
               <label
                 key={card.id}
                 className={[
-                  'cursor-pointer rounded-lg px-2.5 py-2 border transition-colors select-none',
+                  'cursor-pointer rounded-xl px-3 py-2.5 border transition-colors select-none',
                   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--sf-ring)]',
                   selected
                     ? 'bg-[var(--sf-accent-soft)] border-[var(--sf-accent)] text-[var(--sf-ink)]'
@@ -354,17 +345,10 @@ function SettingsTab({
                   onChange={() => void onSelectProvider(card.id)}
                   className="sr-only"
                 />
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[12.5px] font-semibold leading-tight">
-                    {card.title}
-                  </span>
-                  {card.badge && (
-                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
-                      {card.badge}
-                    </span>
-                  )}
-                </div>
-                <span className="block text-[11px] text-[var(--sf-ink-muted)] leading-tight mt-0.5 truncate">
+                <span className="text-[13px] font-medium leading-tight">
+                  {card.title}
+                </span>
+                <span className="block text-[11.5px] text-[var(--sf-ink-muted)] leading-tight mt-1 truncate">
                   {card.subtitle}
                 </span>
               </label>
@@ -374,13 +358,13 @@ function SettingsTab({
       </fieldset>
 
       {/* Active Provider Settings Card */}
-      <section className="sf-card p-3 flex flex-col gap-2.5">
+      <section className="sf-card p-4 flex flex-col gap-4">
         {provider === 'custom' && (
           <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <label
                 htmlFor="custom-base-url"
-                className="text-[12.5px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1"
+                className="text-[13px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
               >
                 <PikaIcon icon={ServerIcon} size={13} strokeWidth={1.85} />
                 <span>Base URL</span>
@@ -393,7 +377,7 @@ function SettingsTab({
                       baseUrl: 'http://localhost:11434/v1',
                     })
                   }
-                  className="sf-focus-ring cursor-pointer px-1.5 py-0.5 rounded text-[11px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
+                  className="sf-focus-ring cursor-pointer px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
                 >
                   Ollama
                 </button>
@@ -404,7 +388,7 @@ function SettingsTab({
                       baseUrl: 'http://localhost:1234/v1',
                     })
                   }
-                  className="sf-focus-ring cursor-pointer px-1.5 py-0.5 rounded text-[11px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
+                  className="sf-focus-ring cursor-pointer px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
                 >
                   LM Studio
                 </button>
@@ -421,11 +405,11 @@ function SettingsTab({
                 }
                 placeholder="http://localhost:11434/v1"
                 spellCheck={false}
-                className="w-full bg-transparent px-3 py-1.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
+                className="w-full bg-transparent px-3.5 py-2.5 font-mono text-[13px] text-[var(--sf-ink)] focus:outline-none"
               />
             </div>
             {(currentConfig.baseUrl || '').trim().length > 0 && !baseUrlCheck.valid && (
-              <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--sf-danger)]">
                 {baseUrlCheck.error}
               </p>
             )}
@@ -434,10 +418,10 @@ function SettingsTab({
 
         {/* API Key field */}
         <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <label
               htmlFor="provider-api-key"
-              className="text-[12.5px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1"
+              className="text-[13px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
             >
               <PikaIcon icon={KeyLeftIcon} size={13} strokeWidth={1.85} />
               <span>
@@ -466,13 +450,13 @@ function SettingsTab({
               }
               autoComplete="off"
               spellCheck={false}
-              className="w-full min-w-0 bg-transparent px-3 py-1.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
+              className="w-full min-w-0 bg-transparent px-3.5 py-2.5 font-mono text-[13px] text-[var(--sf-ink)] focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setShowKey((prev) => !prev)}
               aria-label={showKey ? 'Hide API key' : 'Show API key'}
-              className="sf-focus-ring cursor-pointer w-8 h-8 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] transition-colors shrink-0"
+              className="sf-focus-ring cursor-pointer w-9 h-9 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
             >
               <PikaIcon
                 icon={showKey ? EyeOffIcon : EyeOnIcon}
@@ -482,11 +466,11 @@ function SettingsTab({
             </button>
           </div>
           {!apiKeyCheck.valid ? (
-            <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--sf-danger)]">
               {apiKeyCheck.error}
             </p>
           ) : (
-            <p className="mt-1 text-[11px] text-[var(--sf-ink-muted)]">
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--sf-ink-muted)]">
               {provider === 'openrouter'
                 ? 'Stored locally in your browser. Free tier uses :free models.'
                 : 'Only sent to your configured OpenAI-compatible endpoint.'}
@@ -497,10 +481,10 @@ function SettingsTab({
         {/* Model Selector per provider */}
         {provider === 'openrouter' ? (
           <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <label
                 htmlFor="openrouter-model"
-                className="text-[12.5px] font-medium text-[var(--sf-ink)]"
+                className="text-[13px] font-medium text-[var(--sf-ink)]"
               >
                 Free model selection
               </label>
@@ -508,7 +492,7 @@ function SettingsTab({
                 <button
                   type="button"
                   onClick={() => setCustomOrModelMode((prev) => !prev)}
-                  className="sf-focus-ring cursor-pointer text-[11px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)]"
+                  className="sf-focus-ring cursor-pointer text-[12px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)]"
                 >
                   {customOrModelMode ? 'Pick from list' : 'Custom ID'}
                 </button>
@@ -516,7 +500,7 @@ function SettingsTab({
                   type="button"
                   disabled={isRefreshingModels}
                   onClick={() => void handleRefreshOpenRouter()}
-                  className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)] hover:underline disabled:opacity-50"
+                  className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[12px] font-medium text-[var(--sf-accent-text)] hover:underline disabled:opacity-50"
                 >
                   <PikaIcon
                     icon={RefreshIcon}
@@ -543,7 +527,7 @@ function SettingsTab({
                   }
                   placeholder="openrouter/free or provider/model:free"
                   spellCheck={false}
-                  className="w-full bg-transparent px-3 py-1.5 font-mono text-[12px] text-[var(--sf-ink)] focus:outline-none"
+                  className="w-full bg-transparent px-3.5 py-2.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
                 />
               </div>
             ) : (
@@ -565,13 +549,13 @@ function SettingsTab({
                         modelMenuOpen ? 'openrouter-model-menu' : undefined
                       }
                       onClick={() => setModelMenuOpen((prev) => !prev)}
-                      className="sf-focus-ring cursor-pointer w-full sf-input-well rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-left min-w-0"
+                      className="sf-focus-ring cursor-pointer w-full sf-input-well rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2 text-left min-w-0"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="block text-[12px] font-medium text-[var(--sf-ink)] truncate leading-tight">
+                        <span className="block text-[12.5px] font-medium text-[var(--sf-ink)] truncate leading-tight">
                           {selectedOption?.name || selectedId}
                         </span>
-                        <span className="block font-mono text-[11px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
+                        <span className="block font-mono text-[11.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-1">
                           {selectedId}
                         </span>
                       </div>
@@ -593,9 +577,9 @@ function SettingsTab({
                     id="openrouter-model-menu"
                     role="listbox"
                     aria-label="OpenRouter free models"
-                    className="absolute left-0 right-0 mt-1 w-full max-w-full rounded-lg bg-[var(--sf-surface)] border border-[var(--sf-border-strong)] shadow-lg z-40 overflow-hidden"
+                    className="sf-menu absolute left-0 right-0 mt-2 w-full max-w-full z-40 overflow-hidden"
                   >
-                    <div className="max-h-[196px] overflow-y-auto overflow-x-hidden sf-scroll py-1">
+                    <div className="max-h-[224px] overflow-y-auto overflow-x-hidden sf-scroll p-1.5">
                       {openrouterModels.map((m) => {
                         const selected =
                           m.id ===
@@ -614,17 +598,17 @@ function SettingsTab({
                               modelTriggerRef.current?.focus();
                             }}
                             className={[
-                              'cursor-pointer w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left min-w-0 transition-colors',
+                              'cursor-pointer w-full px-3 py-2.5 rounded-lg flex items-center justify-between gap-2 text-left min-w-0 transition-colors',
                               selected
                                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-ink)]'
                                 : 'text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)]',
                             ].join(' ')}
                           >
                             <div className="min-w-0 flex-1">
-                              <span className="block text-[12px] font-medium truncate leading-tight">
+                              <span className="block text-[12.5px] font-medium truncate leading-tight">
                                 {m.name}
                               </span>
-                              <span className="block font-mono text-[11px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
+                              <span className="block font-mono text-[11.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-1">
                                 {m.id}
                               </span>
                             </div>
@@ -646,21 +630,21 @@ function SettingsTab({
             )}
 
             {!modelCheck.valid ? (
-              <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--sf-danger)]">
                 {modelCheck.error}
               </p>
             ) : isNonFreeOpenRouterWarning ? (
-              <p className="mt-1 text-[11px] text-[var(--sf-warn)]">
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--sf-warn)]">
                 Note: This model ID does not end with :free. Use openrouter/free or a :free ID to avoid paid usage.
               </p>
             ) : null}
           </div>
         ) : (
           <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-center justify-between gap-2 mb-2">
               <label
                 htmlFor="custom-model"
-                className="text-[12.5px] font-medium text-[var(--sf-ink)]"
+                className="text-[13px] font-medium text-[var(--sf-ink)]"
               >
                 Model ID
               </label>
@@ -668,7 +652,7 @@ function SettingsTab({
                 type="button"
                 disabled={isRefreshingModels}
                 onClick={() => void handleFetchCustomModels()}
-                className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)] hover:underline disabled:opacity-50"
+                className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[12px] font-medium text-[var(--sf-accent-text)] hover:underline disabled:opacity-50"
               >
                 <PikaIcon
                   icon={RefreshIcon}
@@ -690,16 +674,16 @@ function SettingsTab({
                 }
                 placeholder="e.g. llama3.2, qwen2.5:7b, gpt-4o-mini"
                 spellCheck={false}
-                className="w-full bg-transparent px-3 py-1.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
+                className="w-full bg-transparent px-3.5 py-2.5 font-mono text-[13px] text-[var(--sf-ink)] focus:outline-none"
               />
             </div>
             {currentConfig.model.trim().length > 0 && !modelCheck.valid && (
-              <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--sf-danger)]">
                 {modelCheck.error}
               </p>
             )}
             {fetchedCustomModels.length > 0 && (
-              <div className="mt-1.5 flex flex-wrap gap-1">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {fetchedCustomModels.slice(0, 8).map((id) => (
                   <button
                     key={id}
@@ -708,7 +692,7 @@ function SettingsTab({
                       void onUpdateProviderConfig('custom', { model: id })
                     }
                     className={[
-                      'sf-focus-ring cursor-pointer px-2 py-0.5 rounded font-mono text-[11px] border transition-colors',
+                      'sf-focus-ring cursor-pointer px-2.5 py-1 rounded-md font-mono text-[11.5px] border transition-colors',
                       currentConfig.model === id
                         ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)]'
                         : 'border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)]',
@@ -723,16 +707,16 @@ function SettingsTab({
         )}
 
         {modelsNotice && (
-          <p className="text-[11.5px] text-[var(--sf-ink-secondary)]">{modelsNotice}</p>
+          <p className="text-[12px] leading-relaxed text-[var(--sf-ink-secondary)]">{modelsNotice}</p>
         )}
 
         {/* Test Connection button + feedback */}
-        <div className="pt-0.5 flex items-center justify-between gap-2">
+        <div className="pt-1 flex items-center justify-between gap-2">
           <button
             type="button"
             disabled={isTesting}
             onClick={() => void handleTest()}
-            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] hover:bg-[var(--sf-surface-subtle)] text-[12px] font-medium text-[var(--sf-ink)] transition-colors disabled:opacity-60"
+            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] hover:bg-[var(--sf-surface-subtle)] text-[12.5px] font-medium text-[var(--sf-ink)] transition-colors disabled:opacity-60"
           >
             <PikaIcon
               icon={RefreshIcon}
@@ -748,7 +732,7 @@ function SettingsTab({
           <div
             role="status"
             className={[
-              'rounded-lg px-2.5 py-2 text-[12px] flex items-start gap-2',
+              'rounded-lg px-3.5 py-3 text-[12.5px] leading-relaxed flex items-start gap-2.5',
               testResult.success
                 ? 'bg-[var(--sf-success-bg)] text-[var(--sf-success)]'
                 : 'bg-[var(--sf-danger-bg)] text-[var(--sf-danger)]',
@@ -766,11 +750,11 @@ function SettingsTab({
       </section>
 
       {/* Custom Temp Mail Username (fixed @grabmail.io domain) */}
-      <section className="sf-card p-3 flex flex-col gap-2">
+      <section className="sf-card p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="settings-grabmail-name"
-            className="text-[12.5px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
+            className="text-[13px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
           >
             <PikaIcon icon={EnvelopeIcon} size={13} strokeWidth={1.85} />
             <span>Temp mail name</span>
@@ -778,7 +762,7 @@ function SettingsTab({
           <button
             type="button"
             onClick={() => void handleResetRandomName()}
-            className="sf-focus-ring cursor-pointer text-[11px] font-medium text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] transition-colors"
+            className="sf-focus-ring cursor-pointer text-[12px] font-medium text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] transition-colors"
           >
             Random
           </button>
@@ -786,7 +770,7 @@ function SettingsTab({
 
         <form
           onSubmit={(e) => void handleSaveGrabMailName(e)}
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-2"
         >
           <div className="sf-input-well rounded-lg flex items-center flex-1 min-w-0 overflow-hidden">
             <input
@@ -816,11 +800,11 @@ function SettingsTab({
               spellCheck={false}
               autoCapitalize="none"
               autoComplete="off"
-              className="w-full min-w-0 bg-transparent pl-2.5 pr-1.5 py-1.5 font-mono text-[12px] text-[var(--sf-ink)] focus:outline-none"
+              className="w-full min-w-0 bg-transparent pl-3 pr-2 py-2.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
             />
             <span
               title="Fixed temp mail domain"
-              className="shrink-0 px-2 py-1.5 font-mono text-[12px] text-[var(--sf-ink-muted)] bg-[var(--sf-surface-subtle)] border-l border-[var(--sf-border)] select-none"
+              className="shrink-0 px-2.5 py-2.5 font-mono text-[12.5px] text-[var(--sf-ink-muted)] bg-[var(--sf-surface-subtle)] border-l border-[var(--sf-border)] select-none"
             >
               @{DEFAULT_GRABMAIL_DOMAIN}
             </span>
@@ -829,7 +813,7 @@ function SettingsTab({
           <button
             type="submit"
             disabled={!canSaveCustomName}
-            className="sf-focus-ring cursor-pointer shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12px] font-medium transition-colors disabled:opacity-45"
+            className="sf-focus-ring cursor-pointer shrink-0 px-3.5 py-2.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12.5px] font-medium transition-colors disabled:opacity-45"
           >
             Save
           </button>
@@ -838,7 +822,7 @@ function SettingsTab({
         {mailSaveNotice && (
           <p
             role="status"
-            className={`text-[11px] ${
+            className={`text-[11.5px] ${
               mailSaveNotice.ok
                 ? 'text-[var(--sf-success)]'
                 : 'text-[var(--sf-danger)]'
@@ -850,52 +834,22 @@ function SettingsTab({
       </section>
 
       {/* Appearance Theme Selector */}
-      <section className="sf-card p-3 flex items-center justify-between gap-2">
-        <span className="text-[12.5px] font-medium text-[var(--sf-ink)]">
+      <section className="sf-card p-4 flex items-center justify-between gap-3">
+        <span className="text-[13px] font-medium text-[var(--sf-ink)]">
           Appearance
         </span>
-        <div
-          role="radiogroup"
-          aria-label="Theme mode"
-          className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)]"
-        >
-          {(
-            [
-              { id: 'system', label: 'System', icon: LaptopIcon },
-              { id: 'light', label: 'Light', icon: SunIcon },
-              { id: 'dark', label: 'Dark', icon: MoonIcon },
-            ] as const
-          ).map((opt) => {
-            const active = preferences.theme === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() =>
-                  void onUpdatePreferences({ theme: opt.id as ThemeMode })
-                }
-                className={[
-                  'sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-colors',
-                  active
-                    ? 'bg-[var(--sf-surface)] text-[var(--sf-accent-text)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
-                    : 'text-[var(--sf-ink-secondary)] border border-transparent hover:text-[var(--sf-ink)]',
-                ].join(' ')}
-              >
-                <PikaIcon icon={opt.icon} size={12} strokeWidth={1.9} />
-                <span>{opt.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <ThemeSwitcher
+          value={preferences.theme}
+          onChange={(next) => void onUpdatePreferences({ theme: next })}
+          compact
+        />
       </section>
 
       {/* Help / Setup Guide Link */}
       <button
         type="button"
         onClick={openWelcomeGuide}
-        className="sf-focus-ring cursor-pointer sf-card px-3 py-2 flex items-center justify-between text-[12.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:border-[var(--sf-border-strong)] transition-colors"
+        className="sf-focus-ring cursor-pointer sf-card px-4 py-3 flex items-center justify-between text-[13px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:border-[var(--sf-border-strong)] transition-colors"
       >
         <span className="inline-flex items-center gap-2">
           <PikaIcon icon={QuestionMarkCircleIcon} size={15} strokeWidth={1.85} />
