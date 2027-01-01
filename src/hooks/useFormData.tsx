@@ -1,96 +1,408 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { storage } from '#imports';
+import { browser, storage } from '#imports';
+import { OPENROUTER_FREE_MODELS } from '@/ai/providers';
+import {
+  ConnectionTestResult,
+  OpenRouterModelOption,
+  ProviderConfigsMap,
+  ProviderName,
+  ProviderSettings,
+  ResolvedAIConfig,
+} from '@/ai/types';
+import { RateLimitSnapshot } from '@/lib/rateLimiter';
+import {
+  createDefaultProfile,
+  createProfileId,
+  DEFAULT_MAIL_STATE,
+  DEFAULT_PREFERENCES,
+  DEFAULT_PROVIDER_CONFIGS,
+  ensureStorageMigrated,
+  getActiveProviderConfig,
+  getMailState,
+  getPreferences,
+  getProfilesState,
+  GrabMailState,
+  LastFillSummary,
+  normalizeProviderName,
+  OpenRouterModelsCache,
+  ProfileAccent,
+  RANDOM_PROFILE_ID,
+  SmartFormPreferences,
+  STORAGE_KEYS,
+  UserProfile,
+} from '@/lib/storage';
 
-export type ActiveProvider = 'groqai' | 'gemini';
-
-export interface ConfigFormValue {
-  apiKey: string;
-  provider: ActiveProvider;
+export interface CreateProfileInput {
+  name: string;
   userInfo: string;
-}
-
-const DEFAULT_CONFIG: ConfigFormValue = {
-  apiKey: '',
-  provider: 'groqai',
-  userInfo: '',
-};
-
-function normalizeProvider(value: unknown): ActiveProvider {
-  return value === 'gemini' ? 'gemini' : 'groqai';
+  tempEmail?: string;
+  accent?: ProfileAccent;
 }
 
 function useFormData() {
-  const [formData, setFormData] = useState<ConfigFormValue>(DEFAULT_CONFIG);
-  const [savedData, setSavedData] = useState<ConfigFormValue>(DEFAULT_CONFIG);
+  const [provider, setProviderState] = useState<ProviderName>('openrouter');
+  const [providerConfigs, setProviderConfigs] =
+    useState<ProviderConfigsMap>(DEFAULT_PROVIDER_CONFIGS);
+  const [openrouterModels, setOpenrouterModels] = useState<OpenRouterModelOption[]>([
+    ...OPENROUTER_FREE_MODELS,
+  ]);
+  const [profiles, setProfiles] = useState<UserProfile[]>([createDefaultProfile('')]);
+  const [activeProfileId, setActiveProfileId] = useState<string>('prof_default');
+  const [preferences, setPreferencesState] =
+    useState<SmartFormPreferences>(DEFAULT_PREFERENCES);
+  const [mailState, setMailState] = useState<GrabMailState>(DEFAULT_MAIL_STATE);
+  const [lastFillSummary, setLastFillSummary] = useState<LastFillSummary | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const hydrateAll = useCallback(async () => {
+    await ensureStorageMigrated();
+    const [
+      providerData,
+      profilesData,
+      prefsData,
+      mailData,
+      orCache,
+      lastFill,
+    ] = await Promise.all([
+      getActiveProviderConfig(),
+      getProfilesState(),
+      getPreferences(),
+      getMailState(),
+      storage.getItem<OpenRouterModelsCache>(STORAGE_KEYS.openrouterFreeModels),
+      storage.getItem<LastFillSummary>(STORAGE_KEYS.lastFillSummary),
+    ]);
+
+    setProviderState(providerData.provider);
+    setProviderConfigs(providerData.allConfigs);
+    setProfiles(profilesData.profiles);
+    setActiveProfileId(profilesData.activeProfileId);
+    setPreferencesState(prefsData);
+    setMailState(mailData);
+    setLastFillSummary(lastFill ?? null);
+
+    if (orCache && Array.isArray(orCache.models) && orCache.models.length > 0) {
+      setOpenrouterModels(orCache.models);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
 
-    async function loadFromStorage() {
-      try {
-        const [apiKey, userInfo, provider] = await Promise.all([
-          storage.getItem<string>('local:apiKey'),
-          storage.getItem<string>('local:userInfo'),
-          storage.getItem<string>('local:provider'),
-        ]);
-
-        if (!active) return;
-
-        const hydrated: ConfigFormValue = {
-          apiKey: typeof apiKey === 'string' ? apiKey : '',
-          userInfo: typeof userInfo === 'string' ? userInfo : '',
-          provider: normalizeProvider(provider),
-        };
-
-        setFormData(hydrated);
-        setSavedData(hydrated);
-      } catch {
-        // Fallback safely when opened outside extension storage context
-      } finally {
+    void hydrateAll()
+      .catch(() => {
+        // Fallback safely if opened outside extension storage context
+      })
+      .finally(() => {
         if (active) setIsLoaded(true);
-      }
-    }
+      });
 
-    loadFromStorage();
+    const unwatchProvider = storage.watch<ProviderName>(
+      STORAGE_KEYS.provider,
+      (val) => {
+        if (val) setProviderState(normalizeProviderName(val));
+      },
+    );
+    const unwatchConfigs = storage.watch<ProviderConfigsMap>(
+      STORAGE_KEYS.providerConfigs,
+      (val) => {
+        if (val) setProviderConfigs(val);
+      },
+    );
+    const unwatchProfiles = storage.watch<UserProfile[]>(
+      STORAGE_KEYS.profiles,
+      (val) => {
+        if (Array.isArray(val) && val.length > 0) setProfiles(val);
+      },
+    );
+    const unwatchActiveProfile = storage.watch<string>(
+      STORAGE_KEYS.activeProfileId,
+      (val) => {
+        if (typeof val === 'string' && val) setActiveProfileId(val);
+      },
+    );
+    const unwatchPrefs = storage.watch<SmartFormPreferences>(
+      STORAGE_KEYS.preferences,
+      (val) => {
+        if (val) setPreferencesState({ ...DEFAULT_PREFERENCES, ...val });
+      },
+    );
+    const unwatchMail = storage.watch<GrabMailState>(STORAGE_KEYS.mailState, (val) => {
+      if (val) setMailState({ ...DEFAULT_MAIL_STATE, ...val });
+    });
+    const unwatchOrModels = storage.watch<OpenRouterModelsCache>(
+      STORAGE_KEYS.openrouterFreeModels,
+      (val) => {
+        if (val && Array.isArray(val.models) && val.models.length > 0) {
+          setOpenrouterModels(val.models);
+        }
+      },
+    );
+    const unwatchLastFill = storage.watch<LastFillSummary>(
+      STORAGE_KEYS.lastFillSummary,
+      (val) => {
+        setLastFillSummary(val ?? null);
+      },
+    );
+
     return () => {
       active = false;
+      unwatchProvider();
+      unwatchConfigs();
+      unwatchProfiles();
+      unwatchActiveProfile();
+      unwatchPrefs();
+      unwatchMail();
+      unwatchOrModels();
+      unwatchLastFill();
+    };
+  }, [hydrateAll]);
+
+  const activeProfile = useMemo(() => {
+    return profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
+  }, [profiles, activeProfileId]);
+
+  const activeConfig = useMemo(() => {
+    return providerConfigs[provider];
+  }, [providerConfigs, provider]);
+
+  const setActiveProvider = useCallback(async (next: ProviderName) => {
+    setProviderState(next);
+    await storage.setItem(STORAGE_KEYS.provider, next);
+  }, []);
+
+  const updateProviderConfig = useCallback(
+    async (target: ProviderName, patch: Partial<ProviderSettings>) => {
+      let nextConfigs!: ProviderConfigsMap;
+      setProviderConfigs((prev) => {
+        nextConfigs = {
+          ...prev,
+          [target]: {
+            ...prev[target],
+            ...patch,
+          },
+        };
+        return nextConfigs;
+      });
+      // Read fresh in case of concurrent updates
+      const current =
+        (await storage.getItem<ProviderConfigsMap>(STORAGE_KEYS.providerConfigs)) ??
+        DEFAULT_PROVIDER_CONFIGS;
+      const merged: ProviderConfigsMap = {
+        ...current,
+        [target]: {
+          ...current[target],
+          ...patch,
+        },
+      };
+      setProviderConfigs(merged);
+      await storage.setItem(STORAGE_KEYS.providerConfigs, merged);
+    },
+    [],
+  );
+
+  const selectActiveProfile = useCallback(async (profileId: string) => {
+    setActiveProfileId(profileId);
+    await storage.setItem(STORAGE_KEYS.activeProfileId, profileId);
+  }, []);
+
+  const createProfile = useCallback(
+    async (input: CreateProfileInput): Promise<UserProfile> => {
+      const nextProfile: UserProfile = {
+        id: createProfileId(),
+        name: input.name.trim() || 'New Profile',
+        mode: 'custom',
+        userInfo: input.userInfo,
+        ...(input.tempEmail?.trim() ? { tempEmail: input.tempEmail.trim() } : {}),
+        accent: input.accent ?? 'blue',
+        updatedAt: Date.now(),
+      };
+      const current =
+        (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+      const updated = [...current, nextProfile];
+      setProfiles(updated);
+      setActiveProfileId(nextProfile.id);
+      await Promise.all([
+        storage.setItem(STORAGE_KEYS.profiles, updated),
+        storage.setItem(STORAGE_KEYS.activeProfileId, nextProfile.id),
+      ]);
+      return nextProfile;
+    },
+    [profiles],
+  );
+
+  const updateProfile = useCallback(
+    async (id: string, patch: Partial<Omit<UserProfile, 'id'>>) => {
+      const current =
+        (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+      const updated = current.map((p) => {
+        if (p.id !== id) return p;
+        const merged: UserProfile = {
+          ...p,
+          ...patch,
+          name:
+            typeof patch.name === 'string' && patch.name.trim()
+              ? patch.name.trim()
+              : p.name,
+          updatedAt: Date.now(),
+        };
+        if (patch.tempEmail !== undefined && !patch.tempEmail.trim()) {
+          delete merged.tempEmail;
+        }
+        return merged;
+      });
+      setProfiles(updated);
+      await storage.setItem(STORAGE_KEYS.profiles, updated);
+    },
+    [profiles],
+  );
+
+  const duplicateProfile = useCallback(
+    async (id: string): Promise<UserProfile | null> => {
+      const current =
+        (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+      const source = current.find((p) => p.id === id);
+      if (!source) return null;
+      const copy: UserProfile = {
+        ...source,
+        id: createProfileId(),
+        mode: 'custom',
+        name: `${source.name} (Copy)`,
+        updatedAt: Date.now(),
+      };
+      const updated = [...current, copy];
+      setProfiles(updated);
+      setActiveProfileId(copy.id);
+      await Promise.all([
+        storage.setItem(STORAGE_KEYS.profiles, updated),
+        storage.setItem(STORAGE_KEYS.activeProfileId, copy.id),
+      ]);
+      return copy;
+    },
+    [profiles],
+  );
+
+  const deleteProfile = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (id === RANDOM_PROFILE_ID) {
+        return false;
+      }
+      const current =
+        (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+      const target = current.find((p) => p.id === id);
+      if (!target || target.mode === 'random') {
+        return false;
+      }
+      const updated = current.filter((p) => p.id !== id);
+      if (updated.length === 0) {
+        return false;
+      }
+      const nextActive =
+        activeProfileId === id ? updated[0].id : activeProfileId;
+      setProfiles(updated);
+      setActiveProfileId(nextActive);
+      await Promise.all([
+        storage.setItem(STORAGE_KEYS.profiles, updated),
+        storage.setItem(STORAGE_KEYS.activeProfileId, nextActive),
+      ]);
+      return true;
+    },
+    [profiles, activeProfileId],
+  );
+
+  const updatePreferences = useCallback(
+    async (patch: Partial<SmartFormPreferences>) => {
+      let next!: SmartFormPreferences;
+      setPreferencesState((prev) => {
+        next = { ...DEFAULT_PREFERENCES, ...prev, ...patch };
+        return next;
+      });
+      await storage.setItem(STORAGE_KEYS.preferences, next);
+    },
+    [],
+  );
+
+  const refreshOpenRouterFreeModels = useCallback(async (): Promise<{
+    success: boolean;
+    models?: OpenRouterModelOption[];
+    message?: string;
+  }> => {
+    return (await browser.runtime.sendMessage({
+      action: 'fetch-openrouter-free-models',
+    })) as {
+      success: boolean;
+      models?: OpenRouterModelOption[];
+      message?: string;
     };
   }, []);
 
-  const saveFormData = useCallback(async (nextValue: ConfigFormValue): Promise<ConfigFormValue> => {
-    const normalized: ConfigFormValue = {
-      provider: normalizeProvider(nextValue.provider),
-      apiKey: nextValue.apiKey.trim(),
-      userInfo: nextValue.userInfo,
-    };
+  const fetchCustomModels = useCallback(
+    async (
+      baseUrl: string,
+      apiKey?: string,
+    ): Promise<{
+      success: boolean;
+      models?: string[];
+      latencyMs?: number;
+      message?: string;
+    }> => {
+      return (await browser.runtime.sendMessage({
+        action: 'fetch-custom-models',
+        baseUrl,
+        apiKey,
+      })) as {
+        success: boolean;
+        models?: string[];
+        latencyMs?: number;
+        message?: string;
+      };
+    },
+    [],
+  );
 
-    await Promise.all([
-      storage.setItem('local:provider', normalized.provider),
-      storage.setItem('local:apiKey', normalized.apiKey),
-      storage.setItem('local:userInfo', normalized.userInfo),
-    ]);
+  const testConnection = useCallback(
+    async (config: ResolvedAIConfig): Promise<ConnectionTestResult> => {
+      return (await browser.runtime.sendMessage({
+        action: 'test-provider-connection',
+        config,
+      })) as ConnectionTestResult;
+    },
+    [],
+  );
 
-    setFormData(normalized);
-    setSavedData(normalized);
-    return normalized;
-  }, []);
-
-  const isDirty = useMemo(() => {
-    return (
-      formData.provider !== savedData.provider ||
-      formData.apiKey.trim() !== savedData.apiKey.trim() ||
-      formData.userInfo !== savedData.userInfo
-    );
-  }, [formData, savedData]);
+  const getRateLimitStatus = useCallback(
+    async (tabId?: number): Promise<RateLimitSnapshot & { tabLocked?: boolean }> => {
+      return (await browser.runtime.sendMessage({
+        action: 'get-rate-limit-status',
+        tabId,
+      })) as RateLimitSnapshot & { tabLocked?: boolean };
+    },
+    [],
+  );
 
   return {
-    formData,
-    setFormData,
-    savedData,
     isLoaded,
-    isDirty,
-    saveFormData,
+    provider,
+    providerConfigs,
+    activeConfig,
+    openrouterModels,
+    profiles,
+    activeProfileId,
+    activeProfile,
+    preferences,
+    mailState,
+    lastFillSummary,
+    setActiveProvider,
+    updateProviderConfig,
+    selectActiveProfile,
+    createProfile,
+    updateProfile,
+    duplicateProfile,
+    deleteProfile,
+    updatePreferences,
+    refreshOpenRouterFreeModels,
+    fetchCustomModels,
+    testConnection,
+    getRateLimitStatus,
   };
 }
 
