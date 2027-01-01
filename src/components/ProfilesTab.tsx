@@ -183,30 +183,30 @@ function ProfilesTab({
 
   if (editor) {
     return (
-      <form className="flex flex-col gap-3" onSubmit={handleSaveEditor} noValidate>
+      <form className="flex flex-col gap-4" onSubmit={handleSaveEditor} noValidate>
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setEditor(null)}
-            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-md text-[12.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 -ml-1 rounded-lg text-[12.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
           >
             <PikaIcon icon={ChevronLeftIcon} size={15} strokeWidth={1.9} />
             <span>All profiles</span>
           </button>
-          <span className="text-[12.5px] font-semibold text-[var(--sf-ink)]">
+          <span className="text-[13px] font-medium tracking-[-0.01em] text-[var(--sf-ink)]">
             {editor.mode === 'create' ? 'New profile' : 'Edit profile'}
           </span>
         </div>
 
         <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <label
               htmlFor="profile-name"
-              className="text-[12.5px] font-medium text-[var(--sf-ink)]"
+              className="text-[13px] font-medium text-[var(--sf-ink)]"
             >
               Profile name
             </label>
-            <span className="text-[11px] text-[var(--sf-ink-muted)] tabular-nums">
+            <span className="text-[11.5px] text-[var(--sf-ink-muted)] tabular-nums">
               {editor.name.length}/{INPUT_LIMITS.profileNameMax}
             </span>
           </div>
@@ -226,17 +226,17 @@ function ProfilesTab({
                 setEditor((prev) => (prev ? { ...prev, name: val } : null));
               }}
               placeholder="e.g. Work, QA Testing, Personal"
-              className="w-full bg-transparent px-3 py-2 text-[13px] text-[var(--sf-ink)] focus:outline-none"
+              className="w-full bg-transparent px-3.5 py-2.5 text-[13px] text-[var(--sf-ink)] focus:outline-none"
               autoFocus
             />
           </div>
         </div>
 
         <div>
-          <span className="block text-[12.5px] font-medium text-[var(--sf-ink)] mb-1.5">
+          <span className="block text-[13px] font-medium text-[var(--sf-ink)] mb-2">
             Color tag
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {ACCENT_OPTIONS.map((opt) => {
               const selected = editor.accent === opt.id;
               return (
@@ -249,7 +249,7 @@ function ProfilesTab({
                   aria-label={opt.label}
                   aria-pressed={selected}
                   className={[
-                    'sf-focus-ring cursor-pointer w-7 h-7 rounded-full flex items-center justify-center transition-transform',
+                    'sf-focus-ring cursor-pointer w-8 h-8 rounded-full flex items-center justify-center transition-transform',
                     selected
                       ? 'ring-2 ring-[var(--sf-ring)] ring-offset-2 ring-offset-[var(--sf-bg)] scale-105'
                       : 'opacity-75 hover:opacity-100',
@@ -263,17 +263,17 @@ function ProfilesTab({
         </div>
 
         <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <label
               htmlFor="profile-userinfo"
-              className="text-[12.5px] font-medium text-[var(--sf-ink)]"
+              className="text-[13px] font-medium text-[var(--sf-ink)]"
             >
               Full profile data
             </label>
             <div className="flex items-center gap-2">
               <span
                 className={[
-                  'text-[11px] tabular-nums',
+                  'text-[11.5px] tabular-nums',
                   editor.userInfo.length >= INPUT_LIMITS.profileUserInfoMax
                     ? 'text-[var(--sf-danger)] font-medium'
                     : editor.userInfo.length >=
@@ -291,7 +291,7 @@ function ProfilesTab({
                     setError(null);
                     setEditor((prev) => (prev ? { ...prev, userInfo: '' } : null));
                   }}
-                  className="sf-focus-ring cursor-pointer text-[11.5px] text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] px-1.5 py-0.5 rounded"
+                  className="sf-focus-ring cursor-pointer text-[12px] text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] px-2 py-1 rounded-md"
                 >
                   Clear
                 </button>
@@ -321,20 +321,20 @@ function ProfilesTab({
                 );
               }}
               placeholder="Full name, email, phone, address, city, postal code, company, role, bio..."
-              className="block w-full bg-transparent px-3 py-2 text-[13px] leading-[1.45] text-[var(--sf-ink)] focus:outline-none resize-y min-h-[88px] max-h-[170px]"
+              className="block w-full bg-transparent px-3.5 py-3 text-[13px] leading-[1.55] text-[var(--sf-ink)] focus:outline-none resize-y min-h-[96px] max-h-[170px]"
             />
           </div>
         </div>
 
-        <div className="sf-card p-2.5 flex flex-col gap-2">
+        <div className="sf-card p-3.5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="profile-default-email"
-              className="text-[12.5px] font-medium text-[var(--sf-ink)]"
+              className="text-[13px] font-medium text-[var(--sf-ink)]"
             >
               Email
             </label>
-            <label className="cursor-pointer inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--sf-ink-secondary)] select-none">
+            <label className="cursor-pointer inline-flex items-center gap-2 text-[12px] font-medium text-[var(--sf-ink-secondary)] select-none">
               <input
                 type="checkbox"
                 checked={editor.useTempEmail}
@@ -350,7 +350,7 @@ function ProfilesTab({
           </div>
 
           {editor.useTempEmail ? (
-            <div className="rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--sf-ink-secondary)] truncate">
+            <div className="rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] px-3 py-2 font-mono text-[12px] text-[var(--sf-ink-secondary)] truncate">
               {currentGrabMail || 'Temp mail'}
             </div>
           ) : (
@@ -372,23 +372,23 @@ function ProfilesTab({
                   );
                 }}
                 placeholder="Default email (blank falls back to temp mail)"
-                className="w-full bg-transparent px-3 py-1.5 font-mono text-[12px] text-[var(--sf-ink)] focus:outline-none"
+                className="w-full bg-transparent px-3.5 py-2.5 font-mono text-[12px] text-[var(--sf-ink)] focus:outline-none"
               />
             </div>
           )}
         </div>
 
         {error && (
-          <p role="alert" className="text-[12px] text-[var(--sf-danger)]">
+          <p role="alert" className="text-[12.5px] text-[var(--sf-danger)]">
             {error}
           </p>
         )}
 
-        <div className="flex items-center gap-2 pt-1">
+        <div className="flex items-center gap-2.5 pt-2">
           <button
             type="submit"
             disabled={isSaving}
-            className="sf-focus-ring cursor-pointer flex-1 min-h-9 px-3.5 py-2 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[13px] font-medium transition-colors disabled:opacity-60"
+            className="sf-focus-ring cursor-pointer flex-1 min-h-10 px-4 py-2.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[13px] font-medium transition-colors disabled:opacity-60"
           >
             {isSaving
               ? 'Saving…'
@@ -401,7 +401,7 @@ function ProfilesTab({
             <button
               type="button"
               onClick={() => void handleDelete(editor.profileId!)}
-              className="sf-focus-ring cursor-pointer min-h-9 px-3 py-2 rounded-lg border border-red-500/35 bg-[var(--sf-danger-bg)] text-[var(--sf-danger)] hover:opacity-90 text-[12.5px] font-medium inline-flex items-center gap-1 transition-colors"
+              className="sf-focus-ring cursor-pointer min-h-10 px-3.5 py-2.5 rounded-lg border border-red-500/35 bg-[var(--sf-danger-bg)] text-[var(--sf-danger)] hover:opacity-90 text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <PikaIcon icon={DeleteDustbin01Icon} size={14} strokeWidth={1.9} />
               <span>Delete</span>
@@ -411,7 +411,7 @@ function ProfilesTab({
           <button
             type="button"
             onClick={() => setEditor(null)}
-            className="sf-focus-ring cursor-pointer min-h-9 px-3 py-2 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] hover:bg-[var(--sf-surface-subtle)] text-[13px] font-medium text-[var(--sf-ink)] transition-colors"
+            className="sf-focus-ring cursor-pointer min-h-10 px-3.5 py-2.5 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] hover:bg-[var(--sf-surface-subtle)] text-[13px] font-medium text-[var(--sf-ink)] transition-colors"
           >
             Cancel
           </button>
@@ -421,20 +421,20 @@ function ProfilesTab({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
+          <h2 className="text-[14px] font-medium tracking-[-0.015em] text-[var(--sf-ink)]">
             Profiles ({profiles.length})
           </h2>
-          <p className="text-[11.5px] text-[var(--sf-ink-muted)]">
+          <p className="text-[12px] text-[var(--sf-ink-muted)] mt-0.5">
             Select a saved profile or Random Data.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12px] font-medium transition-colors shrink-0"
+          className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12.5px] font-medium transition-colors shrink-0"
         >
           <PikaIcon icon={PlusIcon} size={14} strokeWidth={2} />
           <span>New</span>
@@ -442,12 +442,12 @@ function ProfilesTab({
       </div>
 
       {error && (
-        <p role="alert" className="text-[12px] text-[var(--sf-danger)]">
+        <p role="alert" className="text-[12.5px] text-[var(--sf-danger)]">
           {error}
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         {profiles.map((profile) => {
           const isActive = profile.id === activeProfileId;
           const isRandom =
@@ -460,18 +460,18 @@ function ProfilesTab({
             <div
               key={profile.id}
               className={[
-                'sf-card p-2.5 transition-colors',
+                'sf-card p-3.5 transition-colors',
                 isActive
                   ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)]/40'
                   : 'hover:border-[var(--sf-border-strong)]',
               ].join(' ')}
             >
-              <div className="flex items-start gap-2">
+              <div className="flex items-start gap-2.5">
                 <button
                   type="button"
                   onClick={() => void onSelectProfile(profile.id)}
                   aria-pressed={isActive}
-                  className="sf-focus-ring cursor-pointer flex-1 min-w-0 text-left rounded-md p-0.5"
+                  className="sf-focus-ring cursor-pointer flex-1 min-w-0 text-left rounded-lg p-0.5"
                 >
                   <div className="flex items-center gap-2">
                     {isRandom ? (
@@ -487,11 +487,11 @@ function ProfilesTab({
                         className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`}
                       />
                     )}
-                    <span className="text-[13px] font-semibold text-[var(--sf-ink)] truncate">
+                    <span className="text-[13.5px] font-medium tracking-[-0.01em] text-[var(--sf-ink)] truncate">
                       {profile.name}
                     </span>
                     {isActive && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--sf-accent-text)] shrink-0">
                         <PikaIcon icon={CheckTickCircleIcon} size={12} strokeWidth={2} />
                         Active
                       </span>
@@ -499,11 +499,11 @@ function ProfilesTab({
                   </div>
 
                   {isRandom ? (
-                    <p className="mt-1 text-[12px] text-[var(--sf-ink-secondary)]">
+                    <p className="mt-1.5 text-[12.5px] leading-[1.55] text-[var(--sf-ink-secondary)]">
                       Generates fresh realistic details on each fill.
                     </p>
                   ) : (
-                    <p className="mt-1 text-[12px] text-[var(--sf-ink-secondary)] line-clamp-2 break-words">
+                    <p className="mt-1.5 text-[12.5px] leading-[1.55] text-[var(--sf-ink-secondary)] line-clamp-2 break-words">
                       {profile.userInfo.trim() ||
                         'No details added yet. Click Edit to add full profile data.'}
                     </p>
@@ -518,11 +518,11 @@ function ProfilesTab({
                       : fallbackEmail || currentGrabMail || 'Temp mail';
                     const isTemp = profile.useTempEmail || !fallbackEmail;
                     return (
-                      <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--sf-ink-muted)]">
+                      <div className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-mono text-[var(--sf-ink-muted)]">
                         <PikaIcon icon={EnvelopeIcon} size={11} strokeWidth={1.85} />
                         <span className="truncate max-w-[170px]">{displayLabel}</span>
                         {isTemp && (
-                          <span className="font-sans text-[11px] px-1.5 py-0.5 rounded bg-[var(--sf-surface-subtle)] text-[var(--sf-ink-muted)]">
+                          <span className="font-sans text-[11px] text-[var(--sf-ink-muted)]">
                             {profile.useTempEmail ? 'Temp' : 'Temp fallback'}
                           </span>
                         )}
@@ -538,7 +538,7 @@ function ProfilesTab({
                       onClick={() => openEdit(profile)}
                       title="Edit profile"
                       aria-label={`Edit ${profile.name}`}
-                      className="sf-focus-ring cursor-pointer w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+                      className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
                     >
                       <PikaIcon icon={PencilEditIcon} size={14} strokeWidth={1.85} />
                     </button>
@@ -547,7 +547,7 @@ function ProfilesTab({
                       onClick={() => void handleDuplicate(profile.id)}
                       title="Duplicate profile"
                       aria-label={`Duplicate ${profile.name}`}
-                      className="sf-focus-ring cursor-pointer w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+                      className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
                     >
                       <PikaIcon icon={CopyIcon} size={14} strokeWidth={1.85} />
                     </button>
@@ -556,7 +556,7 @@ function ProfilesTab({
                       onClick={() => void handleDelete(profile.id)}
                       title="Delete profile"
                       aria-label={`Delete ${profile.name}`}
-                      className="sf-focus-ring cursor-pointer w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors"
+                      className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors"
                     >
                       <PikaIcon icon={DeleteDustbin01Icon} size={14} strokeWidth={1.85} />
                     </button>

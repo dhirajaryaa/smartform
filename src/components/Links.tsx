@@ -31,7 +31,7 @@ const AUTHOR_LINKS = [
 
 function Links() {
   return (
-    <nav aria-label="Developer links" className="flex items-center gap-0.5 -mr-1">
+    <nav aria-label="Developer links" className="flex items-center gap-1 -mr-1">
       {AUTHOR_LINKS.map(({ href, label, icon }) => (
         <a
           key={label}
@@ -40,9 +40,9 @@ function Links() {
           rel="noopener noreferrer"
           aria-label={label}
           title={label}
-          className="sf-focus-ring cursor-pointer inline-flex items-center justify-center w-7 h-7 rounded-md text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+          className="sf-focus-ring cursor-pointer inline-flex items-center justify-center w-7 h-7 rounded-lg text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
         >
-          <PikaIcon icon={icon} size={15} strokeWidth={1.75} />
+          <PikaIcon icon={icon} size={15} strokeWidth={1.75} aria-hidden="true" />
         </a>
       ))}
     </nav>

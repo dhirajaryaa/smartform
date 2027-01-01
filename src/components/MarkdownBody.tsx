@@ -15,7 +15,7 @@ function renderInlines(tokens: MarkdownInlineToken[]) {
     }
     if (token.type === 'bold') {
       return (
-        <strong key={idx} className="font-semibold text-[var(--sf-ink)]">
+        <strong key={idx} className="font-medium text-[var(--sf-ink)]">
           {token.text}
         </strong>
       );
@@ -31,7 +31,7 @@ function renderInlines(tokens: MarkdownInlineToken[]) {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] font-mono text-[11.5px] text-[var(--sf-ink)] break-all"
+          className="px-1.5 py-0.5 rounded-md bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] font-mono text-[12px] text-[var(--sf-ink)] break-all"
         >
           {token.text}
         </code>
@@ -57,26 +57,26 @@ function MarkdownBody({ markdown }: MarkdownBodyProps) {
 
   if (blocks.length === 0) {
     return (
-      <p className="text-[12.5px] text-[var(--sf-ink-muted)]">
+      <p className="text-[13px] text-[var(--sf-ink-muted)]">
         (Empty message)
       </p>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2.5 text-[12.5px] leading-[1.55] text-[var(--sf-ink-secondary)] select-text break-words">
+    <div className="flex flex-col gap-3 text-[13px] leading-[1.6] text-[var(--sf-ink-secondary)] select-text break-words">
       {blocks.map((block, idx) => {
         if (block.type === 'heading') {
           const sizeClass =
             block.level === 1
-              ? 'text-[14px]'
+              ? 'text-[15px]'
               : block.level === 2
-                ? 'text-[13.5px]'
-                : 'text-[13px]';
+                ? 'text-[14px]'
+                : 'text-[13.5px]';
           return (
             <h4
               key={idx}
-              className={`${sizeClass} font-semibold text-[var(--sf-ink)] leading-snug`}
+              className={`${sizeClass} font-medium tracking-[-0.01em] text-[var(--sf-ink)] leading-snug`}
             >
               {renderInlines(block.inlines)}
             </h4>
@@ -95,7 +95,7 @@ function MarkdownBody({ markdown }: MarkdownBodyProps) {
           return (
             <blockquote
               key={idx}
-              className="m-0 pl-2.5 border-l-2 border-[var(--sf-accent)] text-[var(--sf-ink-muted)]"
+              className="m-0 pl-3 border-l-2 border-[var(--sf-accent)] text-[var(--sf-ink-muted)]"
             >
               {renderInlines(block.inlines)}
             </blockquote>
@@ -107,7 +107,7 @@ function MarkdownBody({ markdown }: MarkdownBodyProps) {
           return (
             <ListTag
               key={idx}
-              className={`m-0 pl-4 flex flex-col gap-1 ${
+              className={`m-0 pl-4 flex flex-col gap-1.5 ${
                 block.ordered ? 'list-decimal' : 'list-disc'
               }`}
             >
@@ -122,7 +122,7 @@ function MarkdownBody({ markdown }: MarkdownBodyProps) {
           return (
             <pre
               key={idx}
-              className="m-0 p-2 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] font-mono text-[11.5px] text-[var(--sf-ink)] overflow-x-auto whitespace-pre-wrap break-all"
+              className="m-0 p-3 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] font-mono text-[12px] leading-[1.55] text-[var(--sf-ink)] overflow-x-auto whitespace-pre-wrap break-all"
             >
               {block.text}
             </pre>

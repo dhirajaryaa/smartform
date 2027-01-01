@@ -3,6 +3,7 @@ import { PikaIcon } from '@pikaicons/react';
 import {
   AlertTriangleIcon,
   BotIcon,
+  CheckTickCircleIcon,
   CopyCopiedIcon,
   CopyIcon,
   EnvelopeIcon,
@@ -74,13 +75,13 @@ function FillTab({
   const profileSnippet = activeProfile.userInfo.trim();
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {/* Provider warning if setup incomplete */}
       {!isProviderReady && (
         <button
           type="button"
           onClick={() => onNavigate('settings')}
-          className="sf-focus-ring cursor-pointer w-full text-left rounded-lg px-3 py-2.5 border border-amber-500/35 bg-[var(--sf-warn-bg)] flex items-start gap-2.5 transition-colors hover:opacity-95"
+          className="sf-focus-ring cursor-pointer w-full text-left rounded-xl px-3.5 py-3 border border-amber-500/35 bg-[var(--sf-warn-bg)] flex items-start gap-3 transition-colors hover:opacity-95"
         >
           <PikaIcon
             icon={AlertTriangleIcon}
@@ -89,24 +90,24 @@ function FillTab({
             className="text-[var(--sf-warn)] shrink-0 mt-0.5"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-semibold text-[var(--sf-ink)] leading-snug">
+            <p className="text-[13px] font-medium text-[var(--sf-ink)] leading-snug">
               {needsCustomSetup
                 ? 'Finish Custom / Local endpoint setup'
                 : `${providerMeta.label} API key needed`}
             </p>
-            <p className="text-[11.5px] text-[var(--sf-ink-secondary)] mt-0.5">
+            <p className="text-[12px] leading-relaxed text-[var(--sf-ink-secondary)] mt-1">
               Open Settings to add credentials or pick an OpenRouter :free model.
             </p>
           </div>
-          <span className="text-[11.5px] font-medium text-[var(--sf-accent-text)] shrink-0 self-center">
+          <span className="text-[12px] font-medium text-[var(--sf-accent-text)] shrink-0 self-center">
             Setup
           </span>
         </button>
       )}
 
       {/* Active Profile Card */}
-      <section className="sf-card p-3">
-        <div className="flex items-center justify-between gap-2 mb-2">
+      <section className="sf-card p-4">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2 min-w-0">
             {isRandomProfile ? (
               <PikaIcon
@@ -121,17 +122,18 @@ function FillTab({
                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${ACCENT_DOT[activeProfile.accent]}`}
               />
             )}
-            <h2 className="text-[13px] font-semibold text-[var(--sf-ink)] truncate">
+            <h2 className="text-[14px] font-medium tracking-[-0.015em] text-[var(--sf-ink)] truncate">
               {activeProfile.name}
             </h2>
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)] font-medium shrink-0">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)]">
+              <PikaIcon icon={CheckTickCircleIcon} size={11} strokeWidth={2} />
               Active
             </span>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('profiles')}
-            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md text-[12px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
+            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
           >
             <PikaIcon icon={PencilEditIcon} size={13} strokeWidth={1.85} />
             <span>Profiles</span>
@@ -139,42 +141,42 @@ function FillTab({
         </div>
 
         {isRandomProfile ? (
-          <p className="text-[12.5px] leading-[1.45] text-[var(--sf-ink-secondary)]">
+          <p className="text-[13px] leading-[1.55] text-[var(--sf-ink-secondary)]">
             Generates fresh realistic sample data on every fill.
           </p>
         ) : profileSnippet ? (
-          <p className="text-[12.5px] leading-[1.45] text-[var(--sf-ink-secondary)] line-clamp-3 whitespace-pre-wrap break-words">
+          <p className="text-[13px] leading-[1.55] text-[var(--sf-ink-secondary)] line-clamp-3 whitespace-pre-wrap break-words">
             {profileSnippet}
           </p>
         ) : (
           <button
             type="button"
             onClick={() => onNavigate('profiles')}
-            className="sf-focus-ring cursor-pointer w-full text-left rounded-lg border border-dashed border-[var(--sf-border-strong)] px-3 py-2 text-[12px] text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:border-[var(--sf-ink-muted)] transition-colors flex items-center gap-2"
+            className="sf-focus-ring cursor-pointer w-full text-left rounded-lg border border-dashed border-[var(--sf-border-strong)] px-3.5 py-3 text-[12.5px] leading-relaxed text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:border-[var(--sf-ink-muted)] transition-colors flex items-center gap-2.5"
           >
-            <PikaIcon icon={UserIcon} size={14} strokeWidth={1.8} />
+            <PikaIcon icon={UserIcon} size={14} strokeWidth={1.8} className="shrink-0" />
             <span>Add name, email, phone, or role to guide AI fills (optional)</span>
           </button>
         )}
       </section>
 
       {/* Active Email Quick Strip */}
-      <section className="sf-card p-3">
+      <section className="sf-card p-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <PikaIcon
               icon={EnvelopeIcon}
               size={15}
               strokeWidth={1.9}
               className="text-[var(--sf-accent-text)] shrink-0"
             />
-            <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
+            <h2 className="text-[14px] font-medium tracking-[-0.015em] text-[var(--sf-ink)]">
               {emailSource === 'profile_email' ? 'Profile Email' : 'Temp Mail'}
             </h2>
           </div>
 
           {isRandomProfile ? (
-            <label className="cursor-pointer inline-flex items-center gap-1.5 text-[12px] text-[var(--sf-ink-secondary)] select-none">
+            <label className="cursor-pointer inline-flex items-center gap-2 text-[12px] text-[var(--sf-ink-secondary)] select-none">
               <input
                 type="checkbox"
                 checked={preferences.autoFillTempEmail}
@@ -184,7 +186,7 @@ function FillTab({
               <span>Auto-fill email</span>
             </label>
           ) : (
-            <span className="text-[11px] font-medium text-[var(--sf-ink-muted)]">
+            <span className="text-[11.5px] font-medium text-[var(--sf-ink-muted)]">
               {emailSource === 'profile_email'
                 ? 'Default profile'
                 : activeProfile.useTempEmail
@@ -194,8 +196,8 @@ function FillTab({
           )}
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] px-2.5 py-1.5">
-          <span className="font-mono text-[12px] text-[var(--sf-ink)] truncate select-all">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] pl-3 pr-1.5 py-1.5">
+          <span className="font-mono text-[12.5px] text-[var(--sf-ink)] truncate select-all">
             {effectiveTempEmail || 'Generating…'}
           </span>
           <div className="flex items-center gap-1 shrink-0">
@@ -204,7 +206,7 @@ function FillTab({
               disabled={!effectiveTempEmail}
               onClick={() => void copyEmail(effectiveTempEmail)}
               aria-label="Copy email"
-              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface)] transition-colors disabled:opacity-50"
+              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[12px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface)] transition-colors disabled:opacity-50"
             >
               <PikaIcon
                 icon={copiedEmail ? CopyCopiedIcon : CopyIcon}
@@ -218,7 +220,7 @@ function FillTab({
               onClick={() =>
                 onNavigate(emailSource === 'profile_email' ? 'profiles' : 'mail')
               }
-              className="sf-focus-ring cursor-pointer px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
+              className="sf-focus-ring cursor-pointer px-2.5 py-1.5 rounded-md text-[12px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
             >
               {emailSource === 'profile_email' ? 'Edit' : 'Inbox'}
             </button>
@@ -227,9 +229,9 @@ function FillTab({
       </section>
 
       {/* AI Engine & Last Activity Strip */}
-      <section className="sf-card p-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] flex items-center justify-center shrink-0">
+      <section className="sf-card p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-[10px] bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] flex items-center justify-center shrink-0">
             <PikaIcon
               icon={BotIcon}
               size={16}
@@ -239,16 +241,16 @@ function FillTab({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-[12.5px] font-semibold text-[var(--sf-ink)] truncate">
+              <span className="text-[13px] font-medium text-[var(--sf-ink)] truncate">
                 {providerMeta.label}
               </span>
               {provider === 'openrouter' && (
-                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
+                <span className="text-[11px] font-medium text-[var(--sf-success)]">
                   Free
                 </span>
               )}
             </div>
-            <p className="font-mono text-[11px] text-[var(--sf-ink-muted)] truncate">
+            <p className="font-mono text-[11.5px] text-[var(--sf-ink-muted)] truncate mt-0.5">
               {activeConfig.model || 'No model selected'}
             </p>
           </div>
@@ -256,7 +258,7 @@ function FillTab({
         <button
           type="button"
           onClick={() => onNavigate('settings')}
-          className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[12px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
+          className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
         >
           <PikaIcon icon={Settings01Icon} size={13} strokeWidth={1.85} />
           <span>Model</span>
