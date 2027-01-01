@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browser } from '#imports';
-import { GrabMailMessageDetail, normalizeEmailLocalPart } from '@/lib/grabmail';
+import { GrabMailMessageDetail } from '@/lib/grabmail';
 import {
   DEFAULT_GRABMAIL_DOMAIN,
   generatePersistentGrabMailAddress,
   GrabMailState,
   updateMailState,
 } from '@/lib/storage';
+import { validateGrabMailLocalPart } from '@/utils/validation';
 
 const AUTO_REFRESH_INTERVAL_MS = 5_000;
 
@@ -59,13 +60,14 @@ export function useGrabMail({ mailState, autoRefresh = false }: UseGrabMailParam
 
   const setCustomLocalPart = useCallback(
     async (rawLocalPart: string): Promise<string | null> => {
-      const clean = normalizeEmailLocalPart(
-        rawLocalPart.includes('@') ? rawLocalPart.split('@')[0] : rawLocalPart,
-      );
-      if (clean.length < 2) {
+      const candidate = rawLocalPart.includes('@')
+        ? rawLocalPart.split('@')[0]
+        : rawLocalPart;
+      const check = validateGrabMailLocalPart(candidate);
+      if (!check.valid) {
         return null;
       }
-      const nextAddress = `${clean}@${DEFAULT_GRABMAIL_DOMAIN}`;
+      const nextAddress = `${check.sanitized}@${DEFAULT_GRABMAIL_DOMAIN}`;
       if (nextAddress === mailStateRef.current.address) {
         return nextAddress;
       }
