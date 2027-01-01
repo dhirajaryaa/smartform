@@ -69,8 +69,10 @@ function App() {
   });
 
   const profileDropdownRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!profileMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (
         profileDropdownRef.current &&
@@ -79,10 +81,18 @@ function App() {
         setProfileMenuOpen(false);
       }
     };
-    if (profileMenuOpen) {
-      document.addEventListener('mousedown', handleOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleOutside);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProfileMenuOpen(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [profileMenuOpen]);
 
   useEffect(() => {
@@ -131,10 +141,12 @@ function App() {
           {/* Quick Profile Switcher Pill */}
           <div className="relative" ref={profileDropdownRef}>
             <button
+              ref={profileButtonRef}
               type="button"
               onClick={() => setProfileMenuOpen((prev) => !prev)}
               aria-expanded={profileMenuOpen}
               aria-haspopup="listbox"
+              aria-controls={profileMenuOpen ? 'profile-menu' : undefined}
               title="Switch active profile"
               className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 max-w-[138px] px-2 py-1 rounded-full bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] border border-[var(--sf-border)] text-[12px] font-medium text-[var(--sf-ink)] transition-colors"
             >
@@ -162,6 +174,7 @@ function App() {
 
             {profileMenuOpen && (
               <div
+                id="profile-menu"
                 role="listbox"
                 aria-label="Select active profile"
                 className="absolute right-0 mt-1.5 w-48 rounded-lg bg-[var(--sf-surface)] border border-[var(--sf-border-strong)] shadow-lg py-1 z-50"
@@ -177,6 +190,7 @@ function App() {
                       onClick={() => {
                         void selectActiveProfile(prof.id);
                         setProfileMenuOpen(false);
+                        profileButtonRef.current?.focus();
                       }}
                       className="cursor-pointer w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left text-[12.5px] hover:bg-[var(--sf-surface-subtle)] text-[var(--sf-ink)] transition-colors"
                     >
@@ -201,7 +215,7 @@ function App() {
                           icon={CheckTickCircleIcon}
                           size={13}
                           strokeWidth={2}
-                          className="text-[var(--sf-accent)] shrink-0"
+                          className="text-[var(--sf-accent-text)] shrink-0"
                         />
                       )}
                     </button>
@@ -213,8 +227,9 @@ function App() {
                     onClick={() => {
                       setProfileMenuOpen(false);
                       setActiveTab('profiles');
+                      profileButtonRef.current?.focus();
                     }}
-                    className="cursor-pointer w-full px-2 py-1 rounded text-left text-[11.5px] font-medium text-[var(--sf-accent)] hover:bg-[var(--sf-accent-soft)] transition-colors"
+                    className="cursor-pointer w-full px-2 py-1 rounded text-left text-[11.5px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
                   >
                     Manage profiles…
                   </button>
@@ -272,10 +287,11 @@ function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
+                aria-current={active ? 'page' : undefined}
                 className={[
                   'sf-focus-ring cursor-pointer relative rounded-md py-1.5 px-2 text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors select-none',
                   active
-                    ? 'bg-[var(--sf-surface)] text-[var(--sf-ink)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                    ? 'bg-[var(--sf-surface)] text-[var(--sf-accent-text)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
                     : 'text-[var(--sf-ink-secondary)] border border-transparent hover:text-[var(--sf-ink)]',
                 ].join(' ')}
               >

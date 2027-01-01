@@ -110,6 +110,7 @@ function SettingsTab({
   const [modelsNotice, setModelsNotice] = useState<string | null>(null);
   const [fetchedCustomModels, setFetchedCustomModels] = useState<string[]>([]);
   const modelMenuRef = useRef<HTMLDivElement>(null);
+  const modelTriggerRef = useRef<HTMLButtonElement>(null);
   const currentLocalPart = grabMailAddress.split('@')[0] || '';
   const [nameDraft, setNameDraft] = useState(currentLocalPart);
   const [mailSaveNotice, setMailSaveNotice] = useState<{
@@ -144,6 +145,7 @@ function SettingsTab({
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setModelMenuOpen(false);
+        modelTriggerRef.current?.focus();
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -357,7 +359,7 @@ function SettingsTab({
                     {card.title}
                   </span>
                   {card.badge && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
                       {card.badge}
                     </span>
                   )}
@@ -391,7 +393,7 @@ function SettingsTab({
                       baseUrl: 'http://localhost:11434/v1',
                     })
                   }
-                  className="sf-focus-ring cursor-pointer px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
+                  className="sf-focus-ring cursor-pointer px-1.5 py-0.5 rounded text-[11px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
                 >
                   Ollama
                 </button>
@@ -402,7 +404,7 @@ function SettingsTab({
                       baseUrl: 'http://localhost:1234/v1',
                     })
                   }
-                  className="sf-focus-ring cursor-pointer px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
+                  className="sf-focus-ring cursor-pointer px-1.5 py-0.5 rounded text-[11px] font-medium bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink-secondary)]"
                 >
                   LM Studio
                 </button>
@@ -514,7 +516,7 @@ function SettingsTab({
                   type="button"
                   disabled={isRefreshingModels}
                   onClick={() => void handleRefreshOpenRouter()}
-                  className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent)] hover:underline disabled:opacity-50"
+                  className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)] hover:underline disabled:opacity-50"
                 >
                   <PikaIcon
                     icon={RefreshIcon}
@@ -554,10 +556,14 @@ function SettingsTab({
                   );
                   return (
                     <button
+                      ref={modelTriggerRef}
                       id="openrouter-model"
                       type="button"
                       aria-haspopup="listbox"
                       aria-expanded={modelMenuOpen}
+                      aria-controls={
+                        modelMenuOpen ? 'openrouter-model-menu' : undefined
+                      }
                       onClick={() => setModelMenuOpen((prev) => !prev)}
                       className="sf-focus-ring cursor-pointer w-full sf-input-well rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-left min-w-0"
                     >
@@ -565,7 +571,7 @@ function SettingsTab({
                         <span className="block text-[12px] font-medium text-[var(--sf-ink)] truncate leading-tight">
                           {selectedOption?.name || selectedId}
                         </span>
-                        <span className="block font-mono text-[10.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
+                        <span className="block font-mono text-[11px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
                           {selectedId}
                         </span>
                       </div>
@@ -584,6 +590,7 @@ function SettingsTab({
 
                 {modelMenuOpen && (
                   <div
+                    id="openrouter-model-menu"
                     role="listbox"
                     aria-label="OpenRouter free models"
                     className="absolute left-0 right-0 mt-1 w-full max-w-full rounded-lg bg-[var(--sf-surface)] border border-[var(--sf-border-strong)] shadow-lg z-40 overflow-hidden"
@@ -604,6 +611,7 @@ function SettingsTab({
                               void onUpdateProviderConfig('openrouter', {
                                 model: m.id,
                               });
+                              modelTriggerRef.current?.focus();
                             }}
                             className={[
                               'cursor-pointer w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left min-w-0 transition-colors',
@@ -616,7 +624,7 @@ function SettingsTab({
                               <span className="block text-[12px] font-medium truncate leading-tight">
                                 {m.name}
                               </span>
-                              <span className="block font-mono text-[10.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
+                              <span className="block font-mono text-[11px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
                                 {m.id}
                               </span>
                             </div>
@@ -625,7 +633,7 @@ function SettingsTab({
                                 icon={CheckTickCircleIcon}
                                 size={13}
                                 strokeWidth={2}
-                                className="text-[var(--sf-accent)] shrink-0"
+                                className="text-[var(--sf-accent-text)] shrink-0"
                               />
                             )}
                           </button>
@@ -660,7 +668,7 @@ function SettingsTab({
                 type="button"
                 disabled={isRefreshingModels}
                 onClick={() => void handleFetchCustomModels()}
-                className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent)] hover:underline disabled:opacity-50"
+                className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)] hover:underline disabled:opacity-50"
               >
                 <PikaIcon
                   icon={RefreshIcon}
@@ -702,7 +710,7 @@ function SettingsTab({
                     className={[
                       'sf-focus-ring cursor-pointer px-2 py-0.5 rounded font-mono text-[11px] border transition-colors',
                       currentConfig.model === id
-                        ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                        ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)]'
                         : 'border-[var(--sf-border)] bg-[var(--sf-surface-subtle)] text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)]',
                     ].join(' ')}
                   >
@@ -821,7 +829,7 @@ function SettingsTab({
           <button
             type="submit"
             disabled={!canSaveCustomName}
-            className="sf-focus-ring cursor-pointer shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12px] font-medium transition-colors disabled:opacity-45 disabled:cursor-default"
+            className="sf-focus-ring cursor-pointer shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12px] font-medium transition-colors disabled:opacity-45"
           >
             Save
           </button>
@@ -871,7 +879,7 @@ function SettingsTab({
                 className={[
                   'sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-colors',
                   active
-                    ? 'bg-[var(--sf-surface)] text-[var(--sf-ink)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                    ? 'bg-[var(--sf-surface)] text-[var(--sf-accent-text)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
                     : 'text-[var(--sf-ink-secondary)] border border-transparent hover:text-[var(--sf-ink)]',
                 ].join(' ')}
               >
