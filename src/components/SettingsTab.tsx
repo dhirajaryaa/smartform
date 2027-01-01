@@ -1,9 +1,10 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { browser } from '#imports';
 import { PikaIcon } from '@pikaicons/react';
 import {
   AlertCircleIcon,
   CheckTickCircleIcon,
+  ChevronDownIcon,
   EnvelopeIcon,
   ExternalLinkSquareIcon,
   EyeOffIcon,
@@ -25,12 +26,19 @@ import {
   ProviderSettings,
   ResolvedAIConfig,
 } from '@/ai/types';
-import { normalizeEmailLocalPart } from '@/lib/grabmail';
 import {
   DEFAULT_GRABMAIL_DOMAIN,
   SmartFormPreferences,
   ThemeMode,
 } from '@/lib/storage';
+import {
+  containsUnsafeMarkup,
+  INPUT_LIMITS,
+  validateApiKey,
+  validateBaseUrl,
+  validateGrabMailLocalPart,
+  validateModelId,
+} from '@/utils/validation';
 
 const PROVIDER_CARDS: ReadonlyArray<{
   id: ProviderName;
@@ -95,11 +103,13 @@ function SettingsTab({
 }: SettingsTabProps) {
   const [showKey, setShowKey] = useState(false);
   const [customOrModelMode, setCustomOrModelMode] = useState(false);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [isRefreshingModels, setIsRefreshingModels] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
   const [modelsNotice, setModelsNotice] = useState<string | null>(null);
   const [fetchedCustomModels, setFetchedCustomModels] = useState<string[]>([]);
+  const modelMenuRef = useRef<HTMLDivElement>(null);
   const currentLocalPart = grabMailAddress.split('@')[0] || '';
   const [nameDraft, setNameDraft] = useState(currentLocalPart);
   const [mailSaveNotice, setMailSaveNotice] = useState<{
@@ -118,7 +128,37 @@ function SettingsTab({
     setTestResult(null);
     setModelsNotice(null);
     setShowKey(false);
+    setModelMenuOpen(false);
   }, [provider]);
+
+  useEffect(() => {
+    if (!modelMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        modelMenuRef.current &&
+        !modelMenuRef.current.contains(e.target as Node)
+      ) {
+        setModelMenuOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setModelMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    const rafId = window.requestAnimationFrame(() => {
+      modelMenuRef.current
+        ?.querySelector('[role="listbox"]')
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [modelMenuOpen]);
 
   useEffect(() => {
     if (provider === 'openrouter') {
@@ -126,6 +166,17 @@ function SettingsTab({
       setCustomOrModelMode(!inList && Boolean(currentConfig.model));
     }
   }, [provider, openrouterModels, currentConfig.model]);
+
+  const baseUrlCheck =
+    provider === 'custom'
+      ? validateBaseUrl(currentConfig.baseUrl || '')
+      : { valid: true, sanitized: '' };
+  const apiKeyCheck = validateApiKey(
+    currentConfig.apiKey,
+    provider,
+    false,
+  );
+  const modelCheck = validateModelId(currentConfig.model, false);
 
   const handleRefreshOpenRouter = async () => {
     setIsRefreshingModels(true);
@@ -143,6 +194,14 @@ function SettingsTab({
   };
 
   const handleFetchCustomModels = async () => {
+    if (!baseUrlCheck.valid) {
+      setModelsNotice(baseUrlCheck.error || 'Enter a valid Base URL first.');
+      return;
+    }
+    if (!apiKeyCheck.valid) {
+      setModelsNotice(apiKeyCheck.error || 'Fix API key validation error first.');
+      return;
+    }
     setIsRefreshingModels(true);
     setModelsNotice(null);
     try {
@@ -169,14 +228,45 @@ function SettingsTab({
   };
 
   const handleTest = async () => {
+    const keyForTest = validateApiKey(
+      currentConfig.apiKey,
+      provider,
+      providerMeta.requiresApiKey,
+    );
+    const modelForTest = validateModelId(
+      currentConfig.model,
+      provider === 'custom',
+    );
+    if (!baseUrlCheck.valid) {
+      setTestResult({
+        success: false,
+        message: baseUrlCheck.error || 'Invalid Base URL.',
+      });
+      return;
+    }
+    if (!keyForTest.valid) {
+      setTestResult({
+        success: false,
+        message: keyForTest.error || 'Invalid API key.',
+      });
+      return;
+    }
+    if (!modelForTest.valid) {
+      setTestResult({
+        success: false,
+        message: modelForTest.error || 'Invalid model ID.',
+      });
+      return;
+    }
+
     setIsTesting(true);
     setTestResult(null);
     try {
       const result = await onTestConnection({
         provider,
-        apiKey: currentConfig.apiKey,
-        model: currentConfig.model,
-        baseUrl: currentConfig.baseUrl,
+        apiKey: keyForTest.sanitized,
+        model: modelForTest.sanitized || DEFAULT_MODELS.openrouter,
+        baseUrl: baseUrlCheck.sanitized || currentConfig.baseUrl,
       });
       setTestResult(result);
       if (result.models && result.models.length > 0) {
@@ -196,22 +286,22 @@ function SettingsTab({
     }
   };
 
-  const cleanDraft = normalizeEmailLocalPart(nameDraft);
+  const cleanDraftCheck = validateGrabMailLocalPart(nameDraft);
   const canSaveCustomName =
-    nameDraft.trim().length > 0 && cleanDraft !== currentLocalPart;
+    nameDraft.trim().length > 0 && cleanDraftCheck.sanitized !== currentLocalPart;
 
   const handleSaveGrabMailName = async (e: FormEvent) => {
     e.preventDefault();
-    if (cleanDraft.length < 2) {
+    if (!cleanDraftCheck.valid) {
       setMailSaveNotice({
         ok: false,
-        text: 'Enter at least 2 characters.',
+        text: cleanDraftCheck.error || 'Invalid temp mail name.',
       });
       return;
     }
-    const saved = await onSetCustomGrabMailName(cleanDraft);
+    const saved = await onSetCustomGrabMailName(cleanDraftCheck.sanitized);
     if (saved) {
-      setNameDraft(cleanDraft);
+      setNameDraft(cleanDraftCheck.sanitized);
       setMailSaveNotice({ ok: true, text: `Active: ${saved}` });
     }
   };
@@ -322,6 +412,7 @@ function SettingsTab({
               <input
                 id="custom-base-url"
                 type="url"
+                maxLength={INPUT_LIMITS.baseUrlMax}
                 value={currentConfig.baseUrl || ''}
                 onChange={(e) =>
                   void onUpdateProviderConfig('custom', { baseUrl: e.target.value })
@@ -331,6 +422,11 @@ function SettingsTab({
                 className="w-full bg-transparent px-3 py-1.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
               />
             </div>
+            {(currentConfig.baseUrl || '').trim().length > 0 && !baseUrlCheck.valid && (
+              <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+                {baseUrlCheck.error}
+              </p>
+            )}
           </div>
         )}
 
@@ -354,9 +450,12 @@ function SettingsTab({
             <input
               id="provider-api-key"
               type={showKey ? 'text' : 'password'}
+              maxLength={INPUT_LIMITS.apiKeyMax}
               value={currentConfig.apiKey}
               onChange={(e) =>
-                void onUpdateProviderConfig(provider, { apiKey: e.target.value })
+                void onUpdateProviderConfig(provider, {
+                  apiKey: e.target.value,
+                })
               }
               placeholder={
                 providerMeta.requiresApiKey
@@ -380,11 +479,17 @@ function SettingsTab({
               />
             </button>
           </div>
-          <p className="mt-1 text-[11px] text-[var(--sf-ink-muted)]">
-            {provider === 'openrouter'
-              ? 'Stored locally in your browser. Free tier uses :free models.'
-              : 'Only sent to your configured OpenAI-compatible endpoint.'}
-          </p>
+          {!apiKeyCheck.valid ? (
+            <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+              {apiKeyCheck.error}
+            </p>
+          ) : (
+            <p className="mt-1 text-[11px] text-[var(--sf-ink-muted)]">
+              {provider === 'openrouter'
+                ? 'Stored locally in your browser. Free tier uses :free models.'
+                : 'Only sent to your configured OpenAI-compatible endpoint.'}
+            </p>
+          )}
         </div>
 
         {/* Model Selector per provider */}
@@ -427,6 +532,7 @@ function SettingsTab({
                 <input
                   id="openrouter-model"
                   type="text"
+                  maxLength={INPUT_LIMITS.modelIdMax}
                   value={currentConfig.model}
                   onChange={(e) =>
                     void onUpdateProviderConfig('openrouter', {
@@ -439,35 +545,107 @@ function SettingsTab({
                 />
               </div>
             ) : (
-              <div className="sf-input-well rounded-lg">
-                <select
-                  id="openrouter-model"
-                  value={currentConfig.model || DEFAULT_MODELS.openrouter}
-                  onChange={(e) =>
-                    void onUpdateProviderConfig('openrouter', {
-                      model: e.target.value,
-                    })
-                  }
-                  className="w-full bg-transparent px-2.5 py-1.5 text-[12.5px] text-[var(--sf-ink)] focus:outline-none cursor-pointer"
-                >
-                  {openrouterModels.map((m) => (
-                    <option
-                      key={m.id}
-                      value={m.id}
-                      className="bg-[var(--sf-surface)] text-[var(--sf-ink)]"
+              <div className="relative" ref={modelMenuRef}>
+                {(() => {
+                  const selectedId =
+                    currentConfig.model || DEFAULT_MODELS.openrouter;
+                  const selectedOption = openrouterModels.find(
+                    (m) => m.id === selectedId,
+                  );
+                  return (
+                    <button
+                      id="openrouter-model"
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={modelMenuOpen}
+                      onClick={() => setModelMenuOpen((prev) => !prev)}
+                      className="sf-focus-ring cursor-pointer w-full sf-input-well rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-left min-w-0"
                     >
-                      {m.name} ({m.id})
-                    </option>
-                  ))}
-                </select>
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[12px] font-medium text-[var(--sf-ink)] truncate leading-tight">
+                          {selectedOption?.name || selectedId}
+                        </span>
+                        <span className="block font-mono text-[10.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
+                          {selectedId}
+                        </span>
+                      </div>
+                      <PikaIcon
+                        icon={ChevronDownIcon}
+                        size={14}
+                        strokeWidth={1.9}
+                        className={[
+                          'text-[var(--sf-ink-muted)] shrink-0 transition-transform',
+                          modelMenuOpen ? 'rotate-180' : '',
+                        ].join(' ')}
+                      />
+                    </button>
+                  );
+                })()}
+
+                {modelMenuOpen && (
+                  <div
+                    role="listbox"
+                    aria-label="OpenRouter free models"
+                    className="absolute left-0 right-0 mt-1 w-full max-w-full rounded-lg bg-[var(--sf-surface)] border border-[var(--sf-border-strong)] shadow-lg z-40 overflow-hidden"
+                  >
+                    <div className="max-h-[196px] overflow-y-auto overflow-x-hidden sf-scroll py-1">
+                      {openrouterModels.map((m) => {
+                        const selected =
+                          m.id ===
+                          (currentConfig.model || DEFAULT_MODELS.openrouter);
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            onClick={() => {
+                              setModelMenuOpen(false);
+                              void onUpdateProviderConfig('openrouter', {
+                                model: m.id,
+                              });
+                            }}
+                            className={[
+                              'cursor-pointer w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left min-w-0 transition-colors',
+                              selected
+                                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-ink)]'
+                                : 'text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)]',
+                            ].join(' ')}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[12px] font-medium truncate leading-tight">
+                                {m.name}
+                              </span>
+                              <span className="block font-mono text-[10.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-0.5">
+                                {m.id}
+                              </span>
+                            </div>
+                            {selected && (
+                              <PikaIcon
+                                icon={CheckTickCircleIcon}
+                                size={13}
+                                strokeWidth={2}
+                                className="text-[var(--sf-accent)] shrink-0"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {isNonFreeOpenRouterWarning && (
+            {!modelCheck.valid ? (
+              <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+                {modelCheck.error}
+              </p>
+            ) : isNonFreeOpenRouterWarning ? (
               <p className="mt-1 text-[11px] text-[var(--sf-warn)]">
                 Note: This model ID does not end with :free. Use openrouter/free or a :free ID to avoid paid usage.
               </p>
-            )}
+            ) : null}
           </div>
         ) : (
           <div>
@@ -497,6 +675,7 @@ function SettingsTab({
               <input
                 id="custom-model"
                 type="text"
+                maxLength={INPUT_LIMITS.modelIdMax}
                 value={currentConfig.model}
                 onChange={(e) =>
                   void onUpdateProviderConfig('custom', { model: e.target.value })
@@ -506,6 +685,11 @@ function SettingsTab({
                 className="w-full bg-transparent px-3 py-1.5 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
               />
             </div>
+            {currentConfig.model.trim().length > 0 && !modelCheck.valid && (
+              <p className="mt-1 text-[11px] text-[var(--sf-danger)]">
+                {modelCheck.error}
+              </p>
+            )}
             {fetchedCustomModels.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {fetchedCustomModels.slice(0, 8).map((id) => (
@@ -573,7 +757,7 @@ function SettingsTab({
         )}
       </section>
 
-      {/* Custom GrabMail Username (fixed @grabmail.io domain) */}
+      {/* Custom Temp Mail Username (fixed @grabmail.io domain) */}
       <section className="sf-card p-3 flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <label
@@ -581,7 +765,7 @@ function SettingsTab({
             className="text-[12.5px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
           >
             <PikaIcon icon={EnvelopeIcon} size={13} strokeWidth={1.85} />
-            <span>Custom GrabMail name</span>
+            <span>Temp mail name</span>
           </label>
           <button
             type="button"
@@ -600,17 +784,25 @@ function SettingsTab({
             <input
               id="settings-grabmail-name"
               type="text"
+              maxLength={INPUT_LIMITS.grabMailLocalMax}
               value={nameDraft}
               onChange={(e) => {
                 const raw = e.target.value;
+                if (containsUnsafeMarkup(raw) || /[<>]/.test(raw)) {
+                  setMailSaveNotice({
+                    ok: false,
+                    text: 'Script and HTML characters are not allowed.',
+                  });
+                } else {
+                  setMailSaveNotice(null);
+                }
                 const beforeAt = raw.includes('@') ? raw.split('@')[0] : raw;
                 setNameDraft(
                   beforeAt
                     .toLowerCase()
                     .replace(/[^a-z0-9._-]/g, '')
-                    .slice(0, 32),
+                    .slice(0, INPUT_LIMITS.grabMailLocalMax),
                 );
-                setMailSaveNotice(null);
               }}
               placeholder="custom.name"
               spellCheck={false}
@@ -619,7 +811,7 @@ function SettingsTab({
               className="w-full min-w-0 bg-transparent pl-2.5 pr-1.5 py-1.5 font-mono text-[12px] text-[var(--sf-ink)] focus:outline-none"
             />
             <span
-              title="Fixed GrabMail domain"
+              title="Fixed temp mail domain"
               className="shrink-0 px-2 py-1.5 font-mono text-[12px] text-[var(--sf-ink-muted)] bg-[var(--sf-surface-subtle)] border-l border-[var(--sf-border)] select-none"
             >
               @{DEFAULT_GRABMAIL_DOMAIN}
