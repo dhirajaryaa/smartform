@@ -129,7 +129,7 @@ TempEmail: ${JSON.stringify(tempEmail || '')}
 
 Rules:
 - Use ALL relevant details from UserData across every matching field on the entire form (full name, split first/last name, email, phone, address, city, state, postal code, company, job title, website, notes, bio).
-- If TempEmail is non-empty, use TempEmail for email fields unless UserData explicitly provides a specific email to prefer.
+- If TempEmail is non-empty, ALWAYS use TempEmail for any email fields.
 - For "select" fields with "options", choose the exact matching option string from "options" (or the best realistic non-placeholder option if UserData does not specify).
 - For any form fields not covered by UserData, generate realistic values consistent with UserData and LocaleGuidance.
 - For "date" fields, return YYYY-MM-DD.
