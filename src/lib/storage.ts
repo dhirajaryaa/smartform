@@ -102,7 +102,7 @@ export const DEFAULT_PROVIDER_CONFIGS: ProviderConfigsMap = {
 };
 
 export const DEFAULT_PREFERENCES: SmartFormPreferences = {
-  theme: 'system',
+  theme: 'dark',
   autoFillTempEmail: true,
 };
 
