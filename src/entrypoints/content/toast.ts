@@ -1,5 +1,3 @@
-import type { ThemeMode } from '@/lib/storage';
-
 export type ToastType = 'success' | 'error' | 'info' | 'loading' | 'warning';
 
 export interface ToastOptions {
@@ -23,31 +21,12 @@ const HOST_ID = '__smartform_toast_host__';
 const MAX_TOAST_STACK = 3;
 
 const activeStack: ActiveToastEntry[] = [];
-let currentThemeMode: ThemeMode = 'system';
-
-function syncStackTheme(stack: HTMLElement) {
-  if (currentThemeMode === 'light' || currentThemeMode === 'dark') {
-    stack.setAttribute('data-theme', currentThemeMode);
-  } else {
-    stack.removeAttribute('data-theme');
-  }
-}
-
-export function setToastTheme(theme: ThemeMode) {
-  currentThemeMode = theme;
-  const existingHost = document.getElementById(HOST_ID);
-  const stack = existingHost?.shadowRoot?.getElementById('sf-toast-stack');
-  if (stack) {
-    syncStackTheme(stack);
-  }
-}
 
 function ensureToastStack(): HTMLElement {
   const existingHost = document.getElementById(HOST_ID);
   if (existingHost?.shadowRoot) {
     const existingStack = existingHost.shadowRoot.getElementById('sf-toast-stack');
     if (existingStack) {
-      syncStackTheme(existingStack);
       return existingStack;
     }
   }
@@ -69,60 +48,28 @@ function ensureToastStack(): HTMLElement {
       all: initial;
     }
     #sf-toast-stack {
-      --sf-t-bg: #ffffff;
-      --sf-t-ink: #0f172a;
-      --sf-t-border: #cbd5e1;
+      --sf-t-bg: #111214;
+      --sf-t-ink: #f7f8f8;
+      --sf-t-border: #31353e;
       --sf-t-shadow:
-        0 0 0 1px rgba(15, 23, 42, 0.04),
-        0 1px 1px -0.5px rgba(15, 23, 42, 0.04),
-        0 3px 3px -1.5px rgba(15, 23, 42, 0.04),
-        0 12px 24px -8px rgba(15, 23, 42, 0.12);
-      --sf-t-close: rgba(15, 23, 42, 0.55);
-      --sf-t-close-hover-bg: rgba(15, 23, 42, 0.08);
-      --sf-t-close-hover-ink: #0f172a;
-      --sf-t-success: #15803d;
-      --sf-t-error: #b91c1c;
-      --sf-t-warning: #b45309;
-      --sf-t-info: #2563eb;
-
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      font-family: "Roboto Variable", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    #sf-toast-stack[data-theme="dark"] {
-      --sf-t-bg: #111827;
-      --sf-t-ink: #f8fafc;
-      --sf-t-border: rgba(255, 255, 255, 0.14);
-      --sf-t-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.04),
-        0 12px 28px rgba(2, 6, 23, 0.42);
-      --sf-t-close: rgba(248, 250, 252, 0.6);
-      --sf-t-close-hover-bg: rgba(255, 255, 255, 0.1);
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 12px 32px rgba(0, 0, 0, 0.6);
+      --sf-t-close: rgba(247, 248, 248, 0.55);
+      --sf-t-close-hover-bg: rgba(255, 255, 255, 0.08);
       --sf-t-close-hover-ink: #ffffff;
       --sf-t-success: #4ade80;
       --sf-t-error: #f87171;
       --sf-t-warning: #fbbf24;
       --sf-t-info: #60a5fa;
-    }
-    @media (prefers-color-scheme: dark) {
-      #sf-toast-stack:not([data-theme="light"]) {
-        --sf-t-bg: #111827;
-        --sf-t-ink: #f8fafc;
-        --sf-t-border: rgba(255, 255, 255, 0.14);
-        --sf-t-shadow:
-          0 0 0 1px rgba(255, 255, 255, 0.04),
-          0 12px 28px rgba(2, 6, 23, 0.42);
-        --sf-t-close: rgba(248, 250, 252, 0.6);
-        --sf-t-close-hover-bg: rgba(255, 255, 255, 0.1);
-        --sf-t-close-hover-ink: #ffffff;
-        --sf-t-success: #4ade80;
-        --sf-t-error: #f87171;
-        --sf-t-warning: #fbbf24;
-        --sf-t-info: #60a5fa;
-      }
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-family: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.011em;
+      -webkit-font-smoothing: antialiased;
     }
     .sf-toast {
       position: relative;
@@ -134,7 +81,7 @@ function ensureToastStack(): HTMLElement {
       min-width: 240px;
       max-width: min(420px, calc(100vw - 32px));
       padding: 12px 14px 13px;
-      border-radius: 12px;
+      border-radius: 8px;
       background: var(--sf-t-bg);
       color: var(--sf-t-ink);
       border: 1px solid var(--sf-t-border);
@@ -244,7 +191,6 @@ function ensureToastStack(): HTMLElement {
 
   const stack = document.createElement('div');
   stack.id = 'sf-toast-stack';
-  syncStackTheme(stack);
 
   shadow.appendChild(style);
   shadow.appendChild(stack);

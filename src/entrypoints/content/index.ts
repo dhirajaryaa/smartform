@@ -1,26 +1,19 @@
-import { browser, storage } from '#imports';
+import { browser } from '#imports';
 import { getActiveForm } from '@/lib/getActiveForm';
 import { setFieldValue } from '@/lib/setFieldValue';
 import {
-  DEFAULT_PREFERENCES,
   getMailState,
   getPreferences,
   getProfilesState,
   resolveActiveFillEmail,
-  SmartFormPreferences,
-  STORAGE_KEYS,
 } from '@/lib/storage';
-import {
-  removeFormActiveStyle,
-  setBeamTheme,
-  setFormActiveStyle,
-} from '@/utils/formStyle';
+import { removeFormActiveStyle, setFormActiveStyle } from '@/utils/formStyle';
 import { getEditableField } from '@/utils/getEditableField';
 import { FieldContext, getFieldContext } from '@/utils/getFieldContext';
 import { supportedField } from '@/utils/getSupportedField';
 import { parseLLMFieldPayload } from '@/utils/json';
 import { INPUT_LIMITS, sanitizePlainText } from '@/utils/validation';
-import { setToastTheme, showToast } from './toast';
+import { showToast } from './toast';
 
 interface IndexedField {
   el: HTMLElement;
@@ -44,28 +37,6 @@ export default defineContentScript({
         .join('|');
       return `${window.location.pathname}::${formKey}::${fieldKey}`;
     }
-
-    void getPreferences()
-      .then((prefs) => {
-        setToastTheme(prefs.theme);
-        setBeamTheme(prefs.theme);
-      })
-      .catch(() => {});
-
-    const unwatchPrefs = storage.watch<SmartFormPreferences>(
-      STORAGE_KEYS.preferences,
-      (val) => {
-        if (val) {
-          const merged = { ...DEFAULT_PREFERENCES, ...val };
-          setToastTheme(merged.theme);
-          setBeamTheme(merged.theme);
-        }
-      },
-    );
-
-    ctx.onInvalidated(() => {
-      unwatchPrefs();
-    });
 
     async function fillDetectedForm(
       form: HTMLElement,

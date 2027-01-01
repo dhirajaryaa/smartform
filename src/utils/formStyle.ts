@@ -1,5 +1,3 @@
-import type { ThemeMode } from '@/lib/storage';
-
 const BEAM_HOST_ID = '__smartform_beam_host__';
 
 interface BeamInstance {
@@ -13,19 +11,6 @@ interface BeamInstance {
 }
 
 const activeBeams = new WeakMap<HTMLElement, BeamInstance>();
-let currentBeamTheme: ThemeMode = 'system';
-
-export function setBeamTheme(theme: ThemeMode) {
-  currentBeamTheme = theme;
-}
-
-function syncFrameTheme(frame: HTMLElement) {
-  if (currentBeamTheme === 'light' || currentBeamTheme === 'dark') {
-    frame.setAttribute('data-theme', currentBeamTheme);
-  } else {
-    frame.removeAttribute('data-theme');
-  }
-}
 
 function syncBeamGeometry(
   form: HTMLElement,
@@ -95,7 +80,6 @@ export function setFormActiveStyle(
   const existing = activeBeams.get(form);
   if (existing) {
     existing.pillText.textContent = label;
-    syncFrameTheme(existing.frame);
     syncBeamGeometry(form, existing.frame, existing.pill);
     return;
   }
@@ -114,14 +98,14 @@ export function setFormActiveStyle(
       all: initial;
     }
     .sf-beam-frame {
-      --sf-pill-bg: #ffffff;
-      --sf-pill-ink: #0f172a;
-      --sf-pill-border: #cbd5e1;
-      --sf-pill-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
-      --sf-pill-dot: #2563eb;
-      --sf-frame-fill: rgba(37, 99, 235, 0.045);
-      --sf-frame-ring: rgba(37, 99, 235, 0.36);
-      --sf-frame-glow: rgba(37, 99, 235, 0.24);
+      --sf-pill-bg: #111214;
+      --sf-pill-ink: #f7f8f8;
+      --sf-pill-border: rgba(96, 165, 250, 0.45);
+      --sf-pill-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.45);
+      --sf-pill-dot: #60a5fa;
+      --sf-frame-fill: rgba(59, 130, 246, 0.075);
+      --sf-frame-ring: rgba(96, 165, 250, 0.45);
+      --sf-frame-glow: rgba(59, 130, 246, 0.28);
 
       position: fixed;
       pointer-events: none;
@@ -130,28 +114,6 @@ export function setFormActiveStyle(
       transition: opacity 160ms ease;
       background: var(--sf-frame-fill);
       box-shadow: 0 0 0 1px var(--sf-frame-ring), 0 0 26px var(--sf-frame-glow);
-    }
-    .sf-beam-frame[data-theme="dark"] {
-      --sf-pill-bg: #0f172a;
-      --sf-pill-ink: #f8fafc;
-      --sf-pill-border: rgba(96, 165, 250, 0.45);
-      --sf-pill-shadow: 0 4px 14px rgba(15, 23, 42, 0.38);
-      --sf-pill-dot: #60a5fa;
-      --sf-frame-fill: rgba(59, 130, 246, 0.075);
-      --sf-frame-ring: rgba(96, 165, 250, 0.45);
-      --sf-frame-glow: rgba(59, 130, 246, 0.28);
-    }
-    @media (prefers-color-scheme: dark) {
-      .sf-beam-frame:not([data-theme="light"]) {
-        --sf-pill-bg: #0f172a;
-        --sf-pill-ink: #f8fafc;
-        --sf-pill-border: rgba(96, 165, 250, 0.45);
-        --sf-pill-shadow: 0 4px 14px rgba(15, 23, 42, 0.38);
-        --sf-pill-dot: #60a5fa;
-        --sf-frame-fill: rgba(59, 130, 246, 0.075);
-        --sf-frame-ring: rgba(96, 165, 250, 0.45);
-        --sf-frame-glow: rgba(59, 130, 246, 0.28);
-      }
     }
     .sf-beam-ring {
       position: absolute;
@@ -176,7 +138,7 @@ export function setFormActiveStyle(
         from 0deg,
         rgba(37, 99, 235, 0.22) 0deg,
         rgba(37, 99, 235, 0.22) 220deg,
-        #38bdf8 272deg,
+        #60a5fa 272deg,
         #2563eb 318deg,
         #93c5fd 348deg,
         rgba(37, 99, 235, 0.22) 360deg
@@ -197,7 +159,7 @@ export function setFormActiveStyle(
       color: var(--sf-pill-ink);
       border: 1px solid var(--sf-pill-border);
       box-shadow: var(--sf-pill-shadow);
-      font-family: "Roboto Variable", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-family: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       font-size: 11px;
       font-weight: 600;
       line-height: 1.3;
@@ -240,7 +202,6 @@ export function setFormActiveStyle(
 
   const frame = document.createElement('div');
   frame.className = 'sf-beam-frame';
-  syncFrameTheme(frame);
 
   const ring = document.createElement('div');
   ring.className = 'sf-beam-ring';
