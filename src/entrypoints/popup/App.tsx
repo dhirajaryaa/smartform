@@ -64,6 +64,20 @@ function App() {
     autoRefresh: activeTab === 'mail',
   });
 
+  useEffect(() => {
+    const blockContextMenu = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest('input, textarea, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+    };
+    document.addEventListener('contextmenu', blockContextMenu);
+    return () => document.removeEventListener('contextmenu', blockContextMenu);
+  }, []);
+
   const profileDropdownRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -271,7 +285,7 @@ function App() {
           aria-label="SmartForm sections"
           role="tablist"
           onKeyDown={handleTabKeyDown}
-          className="flex items-center gap-4 sm:gap-5 -mb-px overflow-x-auto"
+          className="flex items-center gap-1.5 -mb-px overflow-x-auto"
         >
           {navItems.map((item, index) => {
             const active = activeTab === item.id;
@@ -290,7 +304,7 @@ function App() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(item.id)}
                 className={[
-                  'sf-focus-ring cursor-pointer min-h-[38px] border-b-2 text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap select-none',
+                  'sf-focus-ring cursor-pointer min-h-[38px] px-2.5 border-b-2 text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap select-none',
                   active
                     ? 'border-[var(--sf-accent)] text-[var(--sf-ink)]'
                     : 'border-transparent text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink-secondary)]',
