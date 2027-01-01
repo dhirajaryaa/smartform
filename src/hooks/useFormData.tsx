@@ -31,11 +31,19 @@ import {
   STORAGE_KEYS,
   UserProfile,
 } from '@/lib/storage';
+import {
+  INPUT_LIMITS,
+  sanitizePlainText,
+  validateOptionalEmail,
+  validateProfileName,
+  validateProfileUserInfo,
+} from '@/utils/validation';
 
 export interface CreateProfileInput {
   name: string;
   userInfo: string;
   tempEmail?: string;
+  useTempEmail?: boolean;
   accent?: ProfileAccent;
 }
 
@@ -172,13 +180,36 @@ function useFormData() {
 
   const updateProviderConfig = useCallback(
     async (target: ProviderName, patch: Partial<ProviderSettings>) => {
+      const safePatch: Partial<ProviderSettings> = { ...patch };
+      if (typeof patch.apiKey === 'string') {
+        safePatch.apiKey = sanitizePlainText(
+          patch.apiKey,
+          INPUT_LIMITS.apiKeyMax,
+          false,
+        );
+      }
+      if (typeof patch.model === 'string') {
+        safePatch.model = sanitizePlainText(
+          patch.model,
+          INPUT_LIMITS.modelIdMax,
+          false,
+        );
+      }
+      if (typeof patch.baseUrl === 'string') {
+        safePatch.baseUrl = sanitizePlainText(
+          patch.baseUrl,
+          INPUT_LIMITS.baseUrlMax,
+          false,
+        );
+      }
+
       let nextConfigs!: ProviderConfigsMap;
       setProviderConfigs((prev) => {
         nextConfigs = {
           ...prev,
           [target]: {
             ...prev[target],
-            ...patch,
+            ...safePatch,
           },
         };
         return nextConfigs;
@@ -191,7 +222,7 @@ function useFormData() {
         ...current,
         [target]: {
           ...current[target],
-          ...patch,
+          ...safePatch,
         },
       };
       setProviderConfigs(merged);
@@ -207,17 +238,35 @@ function useFormData() {
 
   const createProfile = useCallback(
     async (input: CreateProfileInput): Promise<UserProfile> => {
+      const current =
+        (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+      if (current.length >= INPUT_LIMITS.maxProfiles) {
+        throw new Error(`Maximum ${INPUT_LIMITS.maxProfiles} profiles allowed.`);
+      }
+
+      const nameCheck = validateProfileName(input.name);
+      if (!nameCheck.valid) {
+        throw new Error(nameCheck.error || 'Invalid profile name.');
+      }
+      const infoCheck = validateProfileUserInfo(input.userInfo);
+      if (!infoCheck.valid) {
+        throw new Error(infoCheck.error || 'Invalid profile data.');
+      }
+      const emailCheck = validateOptionalEmail(input.tempEmail || '');
+      if (!emailCheck.valid) {
+        throw new Error(emailCheck.error || 'Invalid profile email.');
+      }
+
       const nextProfile: UserProfile = {
         id: createProfileId(),
-        name: input.name.trim() || 'New Profile',
+        name: nameCheck.sanitized,
         mode: 'custom',
-        userInfo: input.userInfo,
-        ...(input.tempEmail?.trim() ? { tempEmail: input.tempEmail.trim() } : {}),
+        userInfo: infoCheck.sanitized,
+        ...(emailCheck.sanitized ? { tempEmail: emailCheck.sanitized } : {}),
+        useTempEmail: Boolean(input.useTempEmail),
         accent: input.accent ?? 'blue',
         updatedAt: Date.now(),
       };
-      const current =
-        (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
       const updated = [...current, nextProfile];
       setProfiles(updated);
       setActiveProfileId(nextProfile.id);
@@ -234,19 +283,49 @@ function useFormData() {
     async (id: string, patch: Partial<Omit<UserProfile, 'id'>>) => {
       const current =
         (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+
+      let nextName: string | undefined;
+      if (typeof patch.name === 'string') {
+        const nameCheck = validateProfileName(patch.name);
+        if (!nameCheck.valid) {
+          throw new Error(nameCheck.error || 'Invalid profile name.');
+        }
+        nextName = nameCheck.sanitized;
+      }
+
+      let nextUserInfo: string | undefined;
+      if (typeof patch.userInfo === 'string') {
+        const infoCheck = validateProfileUserInfo(patch.userInfo);
+        if (!infoCheck.valid) {
+          throw new Error(infoCheck.error || 'Invalid profile data.');
+        }
+        nextUserInfo = infoCheck.sanitized;
+      }
+
+      let nextTempEmail: string | undefined;
+      if (typeof patch.tempEmail === 'string') {
+        const emailCheck = validateOptionalEmail(patch.tempEmail);
+        if (!emailCheck.valid) {
+          throw new Error(emailCheck.error || 'Invalid profile email.');
+        }
+        nextTempEmail = emailCheck.sanitized;
+      }
+
       const updated = current.map((p) => {
         if (p.id !== id) return p;
         const merged: UserProfile = {
           ...p,
           ...patch,
-          name:
-            typeof patch.name === 'string' && patch.name.trim()
-              ? patch.name.trim()
-              : p.name,
+          name: nextName ?? p.name,
+          userInfo: nextUserInfo ?? p.userInfo,
           updatedAt: Date.now(),
         };
-        if (patch.tempEmail !== undefined && !patch.tempEmail.trim()) {
-          delete merged.tempEmail;
+        if (nextTempEmail !== undefined) {
+          if (nextTempEmail) {
+            merged.tempEmail = nextTempEmail;
+          } else {
+            delete merged.tempEmail;
+          }
         }
         return merged;
       });
@@ -260,13 +339,18 @@ function useFormData() {
     async (id: string): Promise<UserProfile | null> => {
       const current =
         (await storage.getItem<UserProfile[]>(STORAGE_KEYS.profiles)) ?? profiles;
+      if (current.length >= INPUT_LIMITS.maxProfiles) return null;
       const source = current.find((p) => p.id === id);
       if (!source) return null;
       const copy: UserProfile = {
         ...source,
         id: createProfileId(),
         mode: 'custom',
-        name: `${source.name} (Copy)`,
+        name: sanitizePlainText(
+          `${source.name} (Copy)`,
+          INPUT_LIMITS.profileNameMax,
+          false,
+        ),
         updatedAt: Date.now(),
       };
       const updated = [...current, copy];
