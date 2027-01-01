@@ -188,7 +188,7 @@ function ProfilesTab({
           <button
             type="button"
             onClick={() => setEditor(null)}
-            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 -ml-1 rounded-lg text-[12.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+            className="t-press sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1.5 -ml-1 rounded-[6px] text-[12px] font-medium text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors"
           >
             <PikaIcon icon={ChevronLeftIcon} size={15} strokeWidth={1.9} />
             <span>All profiles</span>
@@ -388,7 +388,7 @@ function ProfilesTab({
           <button
             type="submit"
             disabled={isSaving}
-            className="sf-focus-ring cursor-pointer flex-1 min-h-10 px-4 py-2.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[13px] font-medium transition-colors disabled:opacity-60"
+            className="t-press sf-focus-ring cursor-pointer flex-1 min-h-10 px-4 py-2.5 rounded-lg sf-btn-primary text-[13px] font-medium disabled:opacity-60"
           >
             {isSaving
               ? 'Saving…'
@@ -401,7 +401,7 @@ function ProfilesTab({
             <button
               type="button"
               onClick={() => void handleDelete(editor.profileId!)}
-              className="sf-focus-ring cursor-pointer min-h-10 px-3.5 py-2.5 rounded-lg border border-red-500/35 bg-[var(--sf-danger-bg)] text-[var(--sf-danger)] hover:opacity-90 text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="t-press sf-focus-ring cursor-pointer min-h-10 px-3.5 py-2.5 rounded-lg border border-red-500/35 bg-[var(--sf-danger-bg)] text-[var(--sf-danger)] hover:opacity-90 text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <PikaIcon icon={DeleteDustbin01Icon} size={14} strokeWidth={1.9} />
               <span>Delete</span>
@@ -411,7 +411,7 @@ function ProfilesTab({
           <button
             type="button"
             onClick={() => setEditor(null)}
-            className="sf-focus-ring cursor-pointer min-h-10 px-3.5 py-2.5 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] hover:bg-[var(--sf-surface-subtle)] text-[13px] font-medium text-[var(--sf-ink)] transition-colors"
+            className="t-press sf-focus-ring cursor-pointer min-h-10 px-3.5 py-2.5 rounded-lg sf-btn-secondary text-[13px] font-medium"
           >
             Cancel
           </button>
@@ -424,7 +424,7 @@ function ProfilesTab({
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-[14px] font-medium tracking-[-0.015em] text-[var(--sf-ink)]">
+          <h2 className="text-[13px] font-[590] tracking-[-0.01em] text-[var(--sf-ink)]">
             Profiles ({profiles.length})
           </h2>
           <p className="text-[12px] text-[var(--sf-ink-muted)] mt-0.5">
@@ -434,7 +434,7 @@ function ProfilesTab({
         <button
           type="button"
           onClick={openCreate}
-          className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12.5px] font-medium transition-colors shrink-0"
+          className="t-press sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg sf-btn-primary text-[12.5px] font-medium shrink-0"
         >
           <PikaIcon icon={PlusIcon} size={14} strokeWidth={2} />
           <span>New</span>
@@ -487,7 +487,7 @@ function ProfilesTab({
                         className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`}
                       />
                     )}
-                    <span className="text-[13.5px] font-medium tracking-[-0.01em] text-[var(--sf-ink)] truncate">
+                    <span className="text-[13.5px] font-[590] tracking-[-0.01em] text-[var(--sf-ink)] truncate">
                       {profile.name}
                     </span>
                     {isActive && (
@@ -538,7 +538,7 @@ function ProfilesTab({
                       onClick={() => openEdit(profile)}
                       title="Edit profile"
                       aria-label={`Edit ${profile.name}`}
-                      className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+                      className="t-press sf-focus-ring cursor-pointer w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors"
                     >
                       <PikaIcon icon={PencilEditIcon} size={14} strokeWidth={1.85} />
                     </button>
@@ -547,7 +547,7 @@ function ProfilesTab({
                       onClick={() => void handleDuplicate(profile.id)}
                       title="Duplicate profile"
                       aria-label={`Duplicate ${profile.name}`}
-                      className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+                      className="t-press sf-focus-ring cursor-pointer w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors"
                     >
                       <PikaIcon icon={CopyIcon} size={14} strokeWidth={1.85} />
                     </button>
@@ -556,7 +556,7 @@ function ProfilesTab({
                       onClick={() => void handleDelete(profile.id)}
                       title="Delete profile"
                       aria-label={`Delete ${profile.name}`}
-                      className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors"
+                      className="t-press sf-focus-ring cursor-pointer w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors"
                     >
                       <PikaIcon icon={DeleteDustbin01Icon} size={14} strokeWidth={1.85} />
                     </button>

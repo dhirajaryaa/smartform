@@ -68,12 +68,12 @@ function MailTab({
 
   if (selectedMessage) {
     return (
-      <div className="flex-1 min-h-0 flex flex-col gap-3">
+      <div className="t-panel-fade flex-1 min-h-0 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={onClearSelectedMessage}
-            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 -ml-1 rounded-lg text-[12.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
+            className="t-press sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1.5 -ml-1 rounded-[6px] text-[12px] font-medium text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors"
           >
             <PikaIcon icon={ChevronLeftIcon} size={15} strokeWidth={1.9} />
             <span>Inbox</span>
@@ -85,7 +85,7 @@ function MailTab({
             onClick={() => void onDeleteMessage(selectedMessage.id)}
             title="Delete message"
             aria-label="Delete message"
-            className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors disabled:opacity-50"
+            className="t-press sf-focus-ring cursor-pointer w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors disabled:opacity-50"
           >
             <PikaIcon icon={DeleteDustbin01Icon} size={14} strokeWidth={1.85} />
           </button>
@@ -93,7 +93,7 @@ function MailTab({
 
         <div className="sf-card flex-1 min-h-0 p-4 flex flex-col gap-3">
           <div className="shrink-0">
-            <h3 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--sf-ink)] leading-snug break-words select-text">
+            <h3 className="text-[13.5px] font-[590] tracking-[-0.01em] text-[var(--sf-ink)] leading-snug break-words select-text">
               {selectedMessage.subject}
             </h3>
             <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-[var(--sf-ink-muted)]">
@@ -102,7 +102,7 @@ function MailTab({
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 pt-3 border-t border-[var(--sf-border)] overflow-y-auto sf-scroll pr-1 select-text">
+          <div className="flex-1 min-h-0 pt-3 border-t border-[var(--sf-line)] overflow-y-auto sf-scroll pr-1 select-text">
             <MarkdownBody
               markdown={selectedMessage.markdown || selectedMessage.text}
             />
@@ -116,8 +116,8 @@ function MailTab({
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       {/* Compact Persistent Email Strip */}
       <section className="sf-card p-3.5 flex flex-col gap-2.5 shrink-0">
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] pl-3 pr-1.5 py-1.5">
-          <span className="font-mono text-[12.5px] text-[var(--sf-ink)] truncate select-all">
+        <div className="flex items-center justify-between gap-2 rounded-[6px] bg-[var(--sf-surface-2)] border border-[var(--sf-line)] pl-3 pr-1.5 py-1 min-w-0">
+          <span className="font-mono text-[11.5px] text-[var(--sf-ink-secondary)] truncate select-all min-w-0">
             {effectiveAddress || 'Generating…'}
           </span>
 
@@ -126,13 +126,16 @@ function MailTab({
               type="button"
               disabled={!effectiveAddress}
               onClick={() => void copyEmail()}
-              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[12px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors disabled:opacity-50"
+              className="t-press sf-focus-ring cursor-pointer inline-flex items-center gap-1 min-h-[28px] px-2 rounded-[4px] text-[11.5px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors disabled:opacity-50"
             >
-              <PikaIcon
-                icon={copiedEmail ? CopyCopiedIcon : CopyIcon}
-                size={13}
-                strokeWidth={1.9}
-              />
+              <span className="t-icon-swap" data-state={copiedEmail ? 'b' : 'a'}>
+                <span className="t-icon" data-icon="a">
+                  <PikaIcon icon={CopyIcon} size={11.5} strokeWidth={1.85} />
+                </span>
+                <span className="t-icon" data-icon="b">
+                  <PikaIcon icon={CopyCopiedIcon} size={11.5} strokeWidth={1.85} />
+                </span>
+              </span>
               <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
             </button>
 
@@ -144,21 +147,21 @@ function MailTab({
               onClick={() => void onGenerateAddress()}
               title="Generate new email address"
               aria-label="Generate new email address"
-              className="sf-focus-ring cursor-pointer w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-hover)] transition-colors disabled:opacity-50"
+              className="t-press sf-focus-ring cursor-pointer w-7 h-7 rounded-[5px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors disabled:opacity-50"
             >
               <PikaIcon icon={RefreshIcon} size={12} strokeWidth={1.9} />
             </button>
           </div>
         </div>
 
-        <label className="cursor-pointer inline-flex items-center gap-2 px-0.5 text-[12px] text-[var(--sf-ink-secondary)] select-none w-fit">
+        <label className="cursor-pointer inline-flex items-center gap-2 px-0.5 text-[12px] text-[var(--sf-ink-muted)] select-none w-fit">
           <input
             type="checkbox"
             checked={preferences.autoFillTempEmail}
             onChange={(e) =>
               void onUpdatePreferences({ autoFillTempEmail: e.target.checked })
             }
-            className="w-3.5 h-3.5 accent-[var(--sf-accent)] cursor-pointer"
+            className="w-3.5 h-3.5 cursor-pointer"
           />
           <span>Auto-fill email</span>
         </label>
@@ -166,9 +169,9 @@ function MailTab({
 
       {/* Big Minimal Inbox */}
       <section className="sf-card flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="px-4 py-3 border-b border-[var(--sf-border)] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-3 border-b border-[var(--sf-line)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <h2 className="text-[13px] font-medium text-[var(--sf-ink)]">
+            <h2 className="text-[13px] font-[590] tracking-[-0.01em] text-[var(--sf-ink)]">
               Inbox
             </h2>
             <span className="text-[12px] text-[var(--sf-ink-muted)] tabular-nums">
@@ -184,7 +187,7 @@ function MailTab({
                 onClick={() => void onClearInbox()}
                 title="Clear inbox"
                 aria-label="Clear inbox"
-                className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors disabled:opacity-50"
+                className="t-press sf-focus-ring cursor-pointer w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-danger)] hover:bg-[var(--sf-danger-bg)] transition-colors disabled:opacity-50"
               >
                 <PikaIcon icon={DeleteDustbin01Icon} size={13} strokeWidth={1.9} />
               </button>
@@ -196,7 +199,7 @@ function MailTab({
               onClick={() => void onPollNow()}
               title="Refresh inbox"
               aria-label="Refresh inbox"
-              className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors disabled:opacity-50"
+              className="t-press sf-focus-ring cursor-pointer w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors disabled:opacity-50"
             >
               <PikaIcon
                 icon={RefreshIcon}
@@ -209,7 +212,7 @@ function MailTab({
         </div>
 
         {actionNotice && (
-          <div className="px-4 py-2 border-b border-[var(--sf-border)] bg-[var(--sf-warn-bg)]/60 flex items-center gap-2 text-[12px] text-[var(--sf-warn)] shrink-0">
+          <div className="px-4 py-2 border-b border-[var(--sf-line)] bg-[var(--sf-warn-bg)]/60 flex items-center gap-2 text-[12px] text-[var(--sf-warn)] shrink-0">
             <PikaIcon icon={AlertCircleIcon} size={12} strokeWidth={1.9} className="shrink-0" />
             <span className="truncate">{actionNotice}</span>
           </div>
@@ -218,7 +221,7 @@ function MailTab({
         <div className="flex-1 min-h-0 overflow-y-auto sf-scroll">
           {mailState.messages.length === 0 ? (
             <div className="h-full min-h-[220px] px-5 flex flex-col items-center justify-center text-center gap-2.5">
-              <div className="w-10 h-10 rounded-full bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-ink-muted)]">
+              <div className="w-10 h-10 rounded-full bg-[var(--sf-surface-subtle)] border border-[var(--sf-line)] flex items-center justify-center text-[var(--sf-ink-muted)]">
                 <PikaIcon icon={EnvelopeIcon} size={17} strokeWidth={1.75} />
               </div>
               <p className="text-[13px] text-[var(--sf-ink-muted)]">
@@ -226,11 +229,11 @@ function MailTab({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[var(--sf-border)]">
+            <div className="divide-y divide-[var(--sf-line)]">
               {mailState.messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className="px-4 py-3 hover:bg-[var(--sf-surface-subtle)]/70 transition-colors flex items-start gap-2.5"
+                  className="px-4 py-3 hover:bg-[var(--sf-surface-2)] transition-colors flex items-start gap-2.5"
                 >
                   <button
                     type="button"
@@ -238,7 +241,7 @@ function MailTab({
                     className="sf-focus-ring cursor-pointer flex-1 min-w-0 text-left rounded-md"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-medium text-[var(--sf-ink)] truncate">
+                      <span className="text-[12.5px] font-medium text-[var(--sf-ink)] truncate">
                         {msg.subject}
                       </span>
                       <span className="text-[11.5px] text-[var(--sf-ink-muted)] shrink-0">
