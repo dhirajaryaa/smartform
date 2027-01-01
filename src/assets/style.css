@@ -618,20 +618,22 @@ body.sf-popup-body {
   opacity: 0.85;
 }
 
-/* Focus indicator for native controls */
-:where(
-  a[href],
-  button,
-  summary,
-  select,
-  input[type="checkbox"],
-  input[type="radio"],
-  [role="button"],
-  [role="tab"],
-  [role="radio"]
-):focus-visible {
-  outline: 2px solid var(--sf-ring);
-  outline-offset: 2px;
+/* Focus indicator for native controls lives in base layer so Tailwind focus-visible utilities can override per surface */
+@layer base {
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    input[type="checkbox"],
+    input[type="radio"],
+    [role="button"],
+    [role="tab"],
+    [role="radio"]
+  ):focus-visible {
+    outline: 2px solid var(--sf-ring);
+    outline-offset: 2px;
+  }
 }
 
 .sf-focus-ring:focus-visible {
