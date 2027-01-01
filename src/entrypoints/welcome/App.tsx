@@ -40,8 +40,8 @@ const SETUP_STEPS = [
   {
     step: '3',
     icon: EnvelopeIcon,
-    title: 'Optional GrabMail temp email & inbox',
-    body: 'Use your @grabmail.io address to auto-fill email inputs and read incoming emails directly inside SmartForm.',
+    title: 'Optional temp mail & inbox',
+    body: 'Use a temporary email address to auto-fill forms and read incoming emails directly inside SmartForm.',
   },
   {
     step: '4',
@@ -96,7 +96,7 @@ function WelcomeApp() {
                 Intelligent form filling, kept completely local
               </h1>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--sf-ink-secondary)] max-w-xl">
-                Fill web forms and Google Forms using OpenRouter free models or local LLMs — paired with a built-in GrabMail temp email inbox.
+                Fill web forms and Google Forms using OpenRouter free models or local LLMs — paired with a built-in temp mail inbox.
               </p>
             </div>
           </div>
@@ -224,7 +224,7 @@ function WelcomeApp() {
           </div>
         </section>
 
-        {/* Local LLM & GrabMail Notes */}
+        {/* Local LLM Notes */}
         <section className="sf-card p-5 flex flex-col sm:flex-row gap-4 justify-between">
           <div className="flex items-start gap-3">
             <PikaIcon

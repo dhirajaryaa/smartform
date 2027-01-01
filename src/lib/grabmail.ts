@@ -70,7 +70,7 @@ function parseIntHeader(res: Response, name: string): number | null {
 async function parseErrorResponse(res: Response): Promise<GrabMailApiError> {
   const retryAfterMs = parseRetryAfterMs(res);
   let slug = `http_${res.status}`;
-  let message = `GrabMail request failed (${res.status}).`;
+  let message = `Temp mail request failed (${res.status}).`;
 
   try {
     const body = (await res.json()) as {
@@ -89,17 +89,17 @@ async function parseErrorResponse(res: Response): Promise<GrabMailApiError> {
   }
 
   if (res.status === 401) {
-    message = 'GrabMail API key is invalid or revoked (401). Clear it to use free public domains.';
+    message = 'Temp mail key is invalid or revoked (401).';
   } else if (res.status === 403 && slug === 'address_taken') {
-    message = 'That premium GrabMail address is held by another subscriber. Generate a new address.';
+    message = 'That temp mail address is already taken. Try another name.';
   } else if (res.status === 404 && slug === 'unknown_domain') {
-    message = 'Domain not hosted on GrabMail (or requires a paid GrabMail API key).';
+    message = 'Temp mail domain is not supported.';
   } else if (res.status === 429) {
     const waitSec = retryAfterMs ? Math.ceil(retryAfterMs / 1000) : 10;
     message =
       slug === 'daily_limit_reached'
-        ? `GrabMail daily free limit reached. Retry in ${waitSec}s or add a GrabMail key.`
-        : `GrabMail rate limit reached — retry in ${waitSec}s.`;
+        ? `Temp mail daily limit reached. Retry in ${waitSec}s.`
+        : `Temp mail rate limited — retry in ${waitSec}s.`;
   }
 
   return new GrabMailApiError(message, res.status, slug, retryAfterMs);

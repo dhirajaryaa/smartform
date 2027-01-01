@@ -20,7 +20,7 @@ export default defineConfig({
     short_name: 'SmartForm',
     version: '2.0.0',
     description:
-      'Privacy-first AI form filler with multi-profile switching, GrabMail temp email inbox, OpenRouter free models, and local BYOK endpoints.',
+      'Privacy-first AI form filler with multi-profile switching, built-in temp mail inbox, OpenRouter free models, and local BYOK endpoints.',
     permissions: [
       'storage',
       'tabs',

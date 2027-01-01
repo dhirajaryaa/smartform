@@ -155,7 +155,7 @@ export async function checkAndReserveMailSlot(
       allowed: false,
       waitMs,
       reason: 'mail_backoff',
-      message: `GrabMail rate limited — retry in ${formatWaitSeconds(waitMs)}.`,
+      message: `Temp mail rate limited — retry in ${formatWaitSeconds(waitMs)}.`,
     };
   }
 
