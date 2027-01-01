@@ -5,6 +5,11 @@ import {
   ProviderName,
   ProviderSettings,
 } from '@/ai/types';
+import {
+  INPUT_LIMITS,
+  sanitizePlainText,
+  validateOptionalEmail,
+} from '@/utils/validation';
 
 export type ProfileAccent = 'blue' | 'emerald' | 'amber' | 'rose' | 'slate';
 export type ProfileMode = 'custom' | 'random';
@@ -16,6 +21,7 @@ export interface UserProfile {
   mode: ProfileMode;
   userInfo: string;
   tempEmail?: string;
+  useTempEmail?: boolean;
   accent: ProfileAccent;
   updatedAt: number;
 }
@@ -207,20 +213,23 @@ function mergeProviderConfigs(raw: unknown): ProviderConfigsMap {
   for (const key of ['openrouter', 'custom'] as const) {
     const entry = obj[key];
     if (!entry || typeof entry !== 'object') continue;
+    const cleanApiKey =
+      typeof entry.apiKey === 'string'
+        ? sanitizePlainText(entry.apiKey, INPUT_LIMITS.apiKeyMax, false)
+        : base[key].apiKey;
+    const cleanModel =
+      typeof entry.model === 'string' && entry.model.trim().length > 0
+        ? sanitizePlainText(entry.model, INPUT_LIMITS.modelIdMax, false)
+        : base[key].model;
+    const cleanBaseUrl =
+      typeof entry.baseUrl === 'string' && entry.baseUrl.trim().length > 0
+        ? sanitizePlainText(entry.baseUrl, INPUT_LIMITS.baseUrlMax, false)
+        : base.custom.baseUrl;
+
     base[key] = {
-      apiKey: typeof entry.apiKey === 'string' ? entry.apiKey : base[key].apiKey,
-      model:
-        typeof entry.model === 'string' && entry.model.trim().length > 0
-          ? entry.model
-          : base[key].model,
-      ...(key === 'custom'
-        ? {
-            baseUrl:
-              typeof entry.baseUrl === 'string' && entry.baseUrl.trim().length > 0
-                ? entry.baseUrl
-                : base.custom.baseUrl,
-          }
-        : {}),
+      apiKey: cleanApiKey,
+      model: cleanModel,
+      ...(key === 'custom' ? { baseUrl: cleanBaseUrl } : {}),
     };
   }
 
@@ -233,20 +242,35 @@ function normalizeProfiles(raw: unknown): UserProfile[] {
 
   return raw
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .slice(0, INPUT_LIMITS.maxProfiles)
     .map((item, idx) => {
       const id = typeof item.id === 'string' && item.id.trim() ? item.id : `prof_${idx + 1}`;
       const isRandom = id === RANDOM_PROFILE_ID || item.mode === 'random';
+      const cleanName = isRandom
+        ? 'Random Data'
+        : typeof item.name === 'string' && item.name.trim()
+          ? sanitizePlainText(item.name, INPUT_LIMITS.profileNameMax, false).trim() ||
+            `Profile ${idx + 1}`
+          : `Profile ${idx + 1}`;
+      const cleanUserInfo =
+        typeof item.userInfo === 'string'
+          ? sanitizePlainText(item.userInfo, INPUT_LIMITS.profileUserInfoMax, true)
+          : '';
+      const emailCheck =
+        typeof item.tempEmail === 'string' && item.tempEmail.trim()
+          ? validateOptionalEmail(item.tempEmail)
+          : null;
+
       return {
         id,
-        name: isRandom
-          ? 'Random Data'
-          : typeof item.name === 'string' && item.name.trim()
-            ? item.name.trim()
-            : `Profile ${idx + 1}`,
+        name: cleanName,
         mode: isRandom ? 'random' : 'custom',
-        userInfo: typeof item.userInfo === 'string' ? item.userInfo : '',
-        ...(typeof item.tempEmail === 'string' && item.tempEmail.trim()
-          ? { tempEmail: item.tempEmail.trim() }
+        userInfo: cleanUserInfo,
+        ...(emailCheck?.valid && emailCheck.sanitized
+          ? { tempEmail: emailCheck.sanitized }
+          : {}),
+        ...(typeof item.useTempEmail === 'boolean'
+          ? { useTempEmail: item.useTempEmail }
           : {}),
         accent: validAccents.has(item.accent as ProfileAccent)
           ? (item.accent as ProfileAccent)
@@ -460,6 +484,48 @@ export async function updateMailState(
     typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
   await storage.setItem(STORAGE_KEYS.mailState, next);
   return next;
+}
+
+export function extractEmailFromText(text: string): string {
+  const match = text.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+  return match ? match[0].trim() : '';
+}
+
+export interface ResolvedFillEmail {
+  email: string;
+  source: 'temp_mail' | 'profile_email' | 'none';
+}
+
+export function resolveActiveFillEmail(
+  profile: Pick<UserProfile, 'mode' | 'tempEmail' | 'userInfo' | 'useTempEmail'>,
+  grabMailAddress: string,
+  autoFillTempEmail: boolean,
+): ResolvedFillEmail {
+  const tempMail = grabMailAddress.trim();
+
+  if (profile.mode === 'random') {
+    return autoFillTempEmail && tempMail
+      ? { email: tempMail, source: 'temp_mail' }
+      : { email: '', source: 'none' };
+  }
+
+  if (profile.useTempEmail) {
+    return tempMail
+      ? { email: tempMail, source: 'temp_mail' }
+      : { email: '', source: 'none' };
+  }
+
+  const profileEmail =
+    profile.tempEmail?.trim() || extractEmailFromText(profile.userInfo || '');
+  if (profileEmail) {
+    return { email: profileEmail, source: 'profile_email' };
+  }
+
+  if (tempMail) {
+    return { email: tempMail, source: 'temp_mail' };
+  }
+
+  return { email: '', source: 'none' };
 }
 
 export async function getRateLimitState(): Promise<PersistedRateLimitState> {
