@@ -126,13 +126,37 @@ function App() {
     { id: 'settings', label: 'Settings', icon: Settings01Icon },
   ];
 
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const currentIndex = navItems.findIndex((item) => item.id === activeTab);
+    let nextIndex: number | null = null;
+
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % navItems.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + navItems.length) % navItems.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = navItems.length - 1;
+    }
+
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextItem = navItems[nextIndex];
+    setActiveTab(nextItem.id);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   return (
     <div className="sf-shell">
       {/* Header with Brand + 1-click Profile Switcher + Status */}
-      <header className="px-3.5 py-2.5 border-b border-[var(--sf-border)] bg-[var(--sf-surface)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 shrink-0">
+      <header className="px-4 py-3 border-b border-[var(--sf-border)] bg-[var(--sf-surface)] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 shrink-0">
           <Logo size={24} decorative />
-          <span className="text-[14.5px] font-semibold tracking-[-0.015em] text-[var(--sf-ink)]">
+          <span className="text-[15px] font-medium tracking-[-0.02em] text-[var(--sf-ink)]">
             SmartForm
           </span>
         </div>
@@ -148,7 +172,7 @@ function App() {
               aria-haspopup="listbox"
               aria-controls={profileMenuOpen ? 'profile-menu' : undefined}
               title="Switch active profile"
-              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 max-w-[138px] px-2 py-1 rounded-full bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] border border-[var(--sf-border)] text-[12px] font-medium text-[var(--sf-ink)] transition-colors"
+              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 max-w-[138px] px-2.5 py-1.5 rounded-lg bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] border border-[var(--sf-border)] text-[12px] font-medium text-[var(--sf-ink)] transition-colors"
             >
               {activeProfile.mode === 'random' ? (
                 <PikaIcon
@@ -177,7 +201,7 @@ function App() {
                 id="profile-menu"
                 role="listbox"
                 aria-label="Select active profile"
-                className="absolute right-0 mt-1.5 w-48 rounded-lg bg-[var(--sf-surface)] border border-[var(--sf-border-strong)] shadow-lg py-1 z-50"
+                className="sf-menu absolute right-0 mt-2 w-52 p-1.5 z-50"
               >
                 {profiles.map((prof) => {
                   const selected = prof.id === activeProfileId;
@@ -192,7 +216,7 @@ function App() {
                         setProfileMenuOpen(false);
                         profileButtonRef.current?.focus();
                       }}
-                      className="cursor-pointer w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left text-[12.5px] hover:bg-[var(--sf-surface-subtle)] text-[var(--sf-ink)] transition-colors"
+                      className="cursor-pointer w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left text-[12.5px] hover:bg-[var(--sf-surface-subtle)] text-[var(--sf-ink)] transition-colors"
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
                         {prof.mode === 'random' ? (
@@ -221,7 +245,7 @@ function App() {
                     </button>
                   );
                 })}
-                <div className="mt-1 pt-1 border-t border-[var(--sf-border)] px-1">
+                <div className="mt-1.5 pt-1.5 border-t border-[var(--sf-border)]">
                   <button
                     type="button"
                     onClick={() => {
@@ -229,7 +253,7 @@ function App() {
                       setActiveTab('profiles');
                       profileButtonRef.current?.focus();
                     }}
-                    className="cursor-pointer w-full px-2 py-1 rounded text-left text-[11.5px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
+                    className="cursor-pointer w-full px-2.5 py-2 rounded-lg text-left text-[12px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
                   >
                     Manage profiles…
                   </button>
@@ -256,7 +280,7 @@ function App() {
             }}
             title={`Theme: ${preferences.theme} (click to switch)`}
             aria-label={`Theme: ${preferences.theme}. Switch theme`}
-            className="sf-focus-ring cursor-pointer w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
+            className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
           >
             <PikaIcon
               icon={
@@ -274,29 +298,45 @@ function App() {
       </header>
 
       {/* 4-Tab Nav */}
-      <div className="px-3.5 py-2 border-b border-[var(--sf-border)] bg-[var(--sf-bg)]">
+      <div className="px-4 pt-2">
         <nav
           aria-label="SmartForm sections"
-          className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)]"
+          role="tablist"
+          onKeyDown={handleTabKeyDown}
+          className="flex items-center gap-0.5 overflow-x-auto"
         >
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const active = activeTab === item.id;
 
             return (
               <button
                 key={item.id}
+                ref={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                id={`tab-${item.id}`}
                 type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls="main-panel"
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(item.id)}
-                aria-current={active ? 'page' : undefined}
                 className={[
-                  'sf-focus-ring cursor-pointer relative rounded-md py-1.5 px-2 text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors select-none',
+                  'sf-focus-ring cursor-pointer relative inline-flex shrink-0 items-center gap-1.5 rounded-t-lg px-2.5 pb-2 pt-1.5 text-[12.5px] font-medium transition-colors select-none',
                   active
-                    ? 'bg-[var(--sf-surface)] text-[var(--sf-accent-text)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
-                    : 'text-[var(--sf-ink-secondary)] border border-transparent hover:text-[var(--sf-ink)]',
+                    ? 'text-[var(--sf-accent-text)]'
+                    : 'text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)]',
                 ].join(' ')}
               >
                 <PikaIcon icon={item.icon} size={13} strokeWidth={1.9} />
                 <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={[
+                    'absolute inset-x-1.5 bottom-0 h-[2px] rounded-full transition-colors',
+                    active ? 'bg-[var(--sf-accent)]' : 'bg-transparent',
+                  ].join(' ')}
+                />
               </button>
             );
           })}
@@ -305,8 +345,11 @@ function App() {
 
       {/* Scrollable Tab Viewport */}
       <main
+        id="main-panel"
+        role="tabpanel"
+        aria-labelledby={`tab-${activeTab}`}
         className={[
-          'flex-1 min-h-0 px-3.5 py-3',
+          'flex-1 min-h-0 px-4 py-4',
           activeTab === 'mail' ? 'flex flex-col overflow-hidden' : 'sf-scroll',
         ].join(' ')}
       >
@@ -386,7 +429,7 @@ function App() {
       </main>
 
       {/* Footer */}
-      <footer className="px-3.5 py-2 border-t border-[var(--sf-border)] bg-[var(--sf-surface)] flex items-center justify-between gap-2">
+      <footer className="px-4 py-2.5 border-t border-[var(--sf-border)] bg-[var(--sf-surface)] flex items-center justify-between gap-2">
         <span className="text-[11.5px] text-[var(--sf-ink-muted)] whitespace-nowrap">
           SmartForm 2.0
         </span>
