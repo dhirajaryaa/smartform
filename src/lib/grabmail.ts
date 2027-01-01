@@ -1,4 +1,5 @@
 import { parseRetryAfterMs } from '@/ai/providers';
+import { API_TIMEOUT_MS, isTimeoutError, withRequestTimeout } from '@/lib/http';
 import type { GrabMailMessageSummary } from '@/lib/storage';
 import {
   createPlainTextSnippet,
@@ -105,6 +106,23 @@ async function parseErrorResponse(res: Response): Promise<GrabMailApiError> {
   return new GrabMailApiError(message, res.status, slug, retryAfterMs);
 }
 
+async function runMailRequest<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  try {
+    return await withRequestTimeout(
+      API_TIMEOUT_MS.mail,
+      run,
+      'Temp mail request',
+    );
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      throw new GrabMailApiError(err.message, 408, 'timeout');
+    }
+    throw err;
+  }
+}
+
 export function generateRandomLocalPart(profileName?: string): string {
   const prefix = (profileName || '')
     .toLowerCase()
@@ -141,19 +159,22 @@ export function normalizeEmailLocalPart(raw: string): string {
 export async function fetchGrabMailDomains(
   apiKey?: string,
 ): Promise<GrabMailDomainsResult> {
-  const res = await fetch(`${GRABMAIL_BASE_URL}/domains`, {
-    method: 'GET',
-    headers: buildHeaders(apiKey),
+  const data = await runMailRequest(async (signal) => {
+    const res = await fetch(`${GRABMAIL_BASE_URL}/domains`, {
+      method: 'GET',
+      headers: buildHeaders(apiKey),
+      signal,
+    });
+
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+
+    return (await res.json()) as {
+      public?: unknown;
+      premium?: { unlocked?: boolean; domains?: unknown };
+    };
   });
-
-  if (!res.ok) {
-    throw await parseErrorResponse(res);
-  }
-
-  const data = (await res.json()) as {
-    public?: unknown;
-    premium?: { unlocked?: boolean; domains?: unknown };
-  };
 
   const publicDomains = Array.isArray(data.public)
     ? data.public.filter((d): d is string => typeof d === 'string' && d.includes('.'))
@@ -191,33 +212,40 @@ export async function pollGrabMailMailbox(
     url.searchParams.set('address', normalizedAddress);
     url.searchParams.set('limit', String(Math.min(200, Math.max(1, limit))));
 
-    const res = await fetch(url.toString(), {
-      method: 'GET',
-      headers: buildHeaders(apiKey),
-    });
+    const { payload, rateLimitRemaining, dailyLimitRemaining } =
+      await runMailRequest(async (signal) => {
+        const res = await fetch(url.toString(), {
+          method: 'GET',
+          headers: buildHeaders(apiKey),
+          signal,
+        });
 
-    if (!res.ok) {
-      throw await parseErrorResponse(res);
-    }
+        if (!res.ok) {
+          throw await parseErrorResponse(res);
+        }
 
-    const rateLimitRemaining = parseIntHeader(res, 'x-ratelimit-remaining');
-    const dailyLimitRemaining = parseIntHeader(res, 'x-ratelimit-daily-remaining');
+        const parsed = (await res.json()) as {
+          address?: string;
+          alias?: string | null;
+          count?: number;
+          next?: string | null;
+          messages?: Array<{
+            id?: string;
+            from?: string;
+            subject?: string;
+            date?: string;
+            seen?: boolean;
+            attachments?: number;
+            expires_at?: string;
+          }>;
+        };
 
-    const payload = (await res.json()) as {
-      address?: string;
-      alias?: string | null;
-      count?: number;
-      next?: string | null;
-      messages?: Array<{
-        id?: string;
-        from?: string;
-        subject?: string;
-        date?: string;
-        seen?: boolean;
-        attachments?: number;
-        expires_at?: string;
-      }>;
-    };
+        return {
+          payload: parsed,
+          rateLimitRemaining: parseIntHeader(res, 'x-ratelimit-remaining'),
+          dailyLimitRemaining: parseIntHeader(res, 'x-ratelimit-daily-remaining'),
+        };
+      });
 
     const messages: GrabMailMessageSummary[] = Array.isArray(payload.messages)
       ? payload.messages
@@ -258,24 +286,27 @@ export async function fetchGrabMailMessage(
   const url = new URL(`${GRABMAIL_BASE_URL}/message/${encodeURIComponent(id)}`);
   url.searchParams.set('mailbox', mailbox.trim().toLowerCase());
 
-  const res = await fetch(url.toString(), {
-    method: 'GET',
-    headers: buildHeaders(apiKey),
+  const data = await runMailRequest(async (signal) => {
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      headers: buildHeaders(apiKey),
+      signal,
+    });
+
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+
+    return (await res.json()) as {
+      id?: string;
+      from?: string;
+      to?: string;
+      subject?: string;
+      date?: string;
+      text?: string | null;
+      html?: string | null;
+    };
   });
-
-  if (!res.ok) {
-    throw await parseErrorResponse(res);
-  }
-
-  const data = (await res.json()) as {
-    id?: string;
-    from?: string;
-    to?: string;
-    subject?: string;
-    date?: string;
-    text?: string | null;
-    html?: string | null;
-  };
 
   const subject =
     typeof data.subject === 'string' && data.subject.trim()
@@ -305,12 +336,15 @@ export async function deleteGrabMailMessage(
   const url = new URL(`${GRABMAIL_BASE_URL}/message/${encodeURIComponent(id)}`);
   url.searchParams.set('mailbox', mailbox.trim().toLowerCase());
 
-  const res = await fetch(url.toString(), {
-    method: 'DELETE',
-    headers: buildHeaders(apiKey),
-  });
+  await runMailRequest(async (signal) => {
+    const res = await fetch(url.toString(), {
+      method: 'DELETE',
+      headers: buildHeaders(apiKey),
+      signal,
+    });
 
-  if (!res.ok) {
-    throw await parseErrorResponse(res);
-  }
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+  });
 }
