@@ -2,7 +2,7 @@
   "name": "smart-form-filler",
   "description": "An AI-powered smart form auto filler Chrome extension that enables one-click filling of any form with relevant or random data, powered by AI.",
   "private": true,
-  "version": "1.1.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -15,8 +15,12 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
+    "@fontsource-variable/roboto": "^6.0.1",
+    "@pikaicons/core-free": "^0.2.1",
+    "@pikaicons/react": "^0.1.0",
     "@tailwindcss/postcss": "^4.1.18",
-    "lucide-react": "^0.563.0",
     "postcss": "^8.5.6",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

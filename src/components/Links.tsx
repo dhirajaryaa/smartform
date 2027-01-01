@@ -1,14 +1,52 @@
-import { CircleUser, Github, Linkedin, Twitter } from 'lucide-react';
+import { PikaIcon } from '@pikaicons/react';
+import {
+  GithubIcon,
+  GlobeIcon,
+  LinkedinIcon,
+  XComIcon,
+} from '@pikaicons/core-free';
+
+const AUTHOR_LINKS = [
+  {
+    href: 'https://github.com/dhirajaryaa/smartform',
+    label: 'GitHub',
+    icon: GithubIcon,
+  },
+  {
+    href: 'https://www.linkedin.com/in/dhirajarya01',
+    label: 'LinkedIn',
+    icon: LinkedinIcon,
+  },
+  {
+    href: 'https://x.com/dhirajarya01',
+    label: 'X',
+    icon: XComIcon,
+  },
+  {
+    href: 'https://dhirajarya.in/',
+    label: 'Website',
+    icon: GlobeIcon,
+  },
+] as const;
 
 function Links() {
-    return (
-        <div className='flex gap-4 items-center justify-center mt-4  pt-4 border-t border-gray-700'>
-            <a target='_blank' href="https://github.com/dhirajaryaa" className="text-blue-400 hover:text-blue-600 duration-150"><Github size={18} /></a>
-            <a target='_blank' href="https://www.linkedin.com/in/dhirajarya01" className="text-blue-400 hover:text-blue-600 duration-150"><Linkedin size={18} /></a>
-            <a target='_blank' href="https://x.com/dhirajarya01" className="text-blue-400 hover:text-blue-600 duration-150"><Twitter size={18} /></a>
-            <a target='_blank' href="https://dhirajarya.xyz/" className="text-blue-400 hover:text-blue-600 duration-150"><CircleUser size={18} /></a>
-        </div>
-    )
+  return (
+    <nav aria-label="Developer links" className="flex items-center gap-0.5 -mr-1">
+      {AUTHOR_LINKS.map(({ href, label, icon }) => (
+        <a
+          key={label}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label}
+          title={label}
+          className="t-press sf-focus-ring cursor-pointer inline-flex items-center justify-center w-8 h-8 rounded-[6px] text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-3)] transition-colors"
+        >
+          <PikaIcon icon={icon} size={15} strokeWidth={1.75} aria-hidden="true" />
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 export default Links;

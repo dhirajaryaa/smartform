@@ -15,6 +15,11 @@ stats-*.json
 .env
 dist
 .vscode
+.agents
+DESIGN.md
+agent.md
+goal.md
+skills-lock.json
 web-ext.config.ts
 
 # Editor directories and files
