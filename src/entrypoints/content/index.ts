@@ -6,6 +6,7 @@ import {
   getMailState,
   getPreferences,
   getProfilesState,
+  resolveActiveFillEmail,
   SmartFormPreferences,
   STORAGE_KEYS,
 } from '@/lib/storage';
@@ -18,6 +19,7 @@ import { getEditableField } from '@/utils/getEditableField';
 import { FieldContext, getFieldContext } from '@/utils/getFieldContext';
 import { supportedField } from '@/utils/getSupportedField';
 import { parseLLMFieldPayload } from '@/utils/json';
+import { INPUT_LIMITS, sanitizePlainText } from '@/utils/validation';
 import { setToastTheme, showToast } from './toast';
 
 interface IndexedField {
@@ -129,11 +131,12 @@ export default defineContentScript({
       });
 
       try {
-        const emailToFill = prefs.autoFillTempEmail
-          ? mailState.address.trim() ||
-            profilesState.activeProfile.tempEmail?.trim() ||
-            ''
-          : '';
+        const resolvedEmail = resolveActiveFillEmail(
+          profilesState.activeProfile,
+          mailState.address,
+          prefs.autoFillTempEmail,
+        );
+        const emailToFill = resolvedEmail.email;
 
         const emailFields: IndexedField[] = [];
         const aiFields: IndexedField[] = [];
@@ -155,7 +158,10 @@ export default defineContentScript({
           });
           recentSignatures.set(signature, Date.now());
           showToast({
-            message: `Filled ${filledCount} email ${filledCount === 1 ? 'field' : 'fields'} with GrabMail`,
+            message:
+              resolvedEmail.source === 'temp_mail'
+                ? `Filled ${filledCount} email ${filledCount === 1 ? 'field' : 'fields'} with temp mail`
+                : `Filled ${filledCount} email ${filledCount === 1 ? 'field' : 'fields'}`,
             type: 'success',
           });
           return { status: 'done', filledCount };
@@ -230,7 +236,12 @@ export default defineContentScript({
           let filledCount = 0;
 
           emailFields.forEach((field) => {
-            if (setFieldValue(field.el, emailToFill)) {
+            const safeEmail = sanitizePlainText(
+              emailToFill,
+              INPUT_LIMITS.profileEmailMax,
+              false,
+            );
+            if (safeEmail && setFieldValue(field.el, safeEmail)) {
               filledCount += 1;
             }
           });
@@ -238,7 +249,12 @@ export default defineContentScript({
           aiFields.forEach((field) => {
             const value = parsedValues[field.id];
             if (!value || typeof value !== 'string') return;
-            if (setFieldValue(field.el, value)) {
+            const safeValue = sanitizePlainText(
+              value,
+              INPUT_LIMITS.aiOutputValueMax,
+              true,
+            );
+            if (safeValue && setFieldValue(field.el, safeValue)) {
               filledCount += 1;
             }
           });
