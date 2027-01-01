@@ -11,7 +11,19 @@ import {
   SparkleAi01Icon,
 } from '@pikaicons/core-free';
 import { CreateProfileInput } from '@/hooks/useFormData';
-import { ProfileAccent, RANDOM_PROFILE_ID, UserProfile } from '@/lib/storage';
+import {
+  extractEmailFromText,
+  ProfileAccent,
+  RANDOM_PROFILE_ID,
+  UserProfile,
+} from '@/lib/storage';
+import {
+  containsUnsafeMarkup,
+  INPUT_LIMITS,
+  validateOptionalEmail,
+  validateProfileName,
+  validateProfileUserInfo,
+} from '@/utils/validation';
 
 const ACCENT_OPTIONS: ReadonlyArray<{
   id: ProfileAccent;
@@ -45,6 +57,7 @@ interface EditorState {
   name: string;
   userInfo: string;
   tempEmail: string;
+  useTempEmail: boolean;
   accent: ProfileAccent;
 }
 
@@ -65,12 +78,17 @@ function ProfilesTab({
   const customCount = profiles.filter((p) => p.mode !== 'random').length;
 
   const openCreate = () => {
+    if (profiles.length >= INPUT_LIMITS.maxProfiles) {
+      setError(`Maximum ${INPUT_LIMITS.maxProfiles} profiles allowed.`);
+      return;
+    }
     setError(null);
     setEditor({
       mode: 'create',
       name: `Profile ${customCount + 1}`,
       userInfo: '',
       tempEmail: '',
+      useTempEmail: false,
       accent: ACCENT_OPTIONS[customCount % ACCENT_OPTIONS.length].id,
     });
   };
@@ -84,6 +102,7 @@ function ProfilesTab({
       name: profile.name,
       userInfo: profile.userInfo,
       tempEmail: profile.tempEmail || '',
+      useTempEmail: Boolean(profile.useTempEmail),
       accent: profile.accent,
     });
   };
@@ -92,9 +111,23 @@ function ProfilesTab({
     e.preventDefault();
     if (!editor) return;
 
-    const trimmedName = editor.name.trim();
-    if (!trimmedName) {
-      setError('Profile name is required.');
+    const nameCheck = validateProfileName(editor.name);
+    if (!nameCheck.valid) {
+      setError(nameCheck.error || 'Profile name is invalid.');
+      return;
+    }
+
+    const infoCheck = validateProfileUserInfo(editor.userInfo);
+    if (!infoCheck.valid) {
+      setError(infoCheck.error || 'Profile data contains blocked characters.');
+      return;
+    }
+
+    const emailCheck = editor.useTempEmail
+      ? { valid: true, sanitized: editor.tempEmail.trim() }
+      : validateOptionalEmail(editor.tempEmail);
+    if (!emailCheck.valid) {
+      setError(emailCheck.error || 'Enter a valid email address.');
       return;
     }
 
@@ -103,22 +136,36 @@ function ProfilesTab({
     try {
       if (editor.mode === 'create') {
         await onCreateProfile({
-          name: trimmedName,
-          userInfo: editor.userInfo,
-          tempEmail: editor.tempEmail.trim() || undefined,
+          name: nameCheck.sanitized,
+          userInfo: infoCheck.sanitized,
+          tempEmail: emailCheck.sanitized || undefined,
+          useTempEmail: editor.useTempEmail,
           accent: editor.accent,
         });
       } else if (editor.profileId) {
         await onUpdateProfile(editor.profileId, {
-          name: trimmedName,
-          userInfo: editor.userInfo,
-          tempEmail: editor.tempEmail.trim(),
+          name: nameCheck.sanitized,
+          userInfo: infoCheck.sanitized,
+          tempEmail: emailCheck.sanitized,
+          useTempEmail: editor.useTempEmail,
           accent: editor.accent,
         });
       }
       setEditor(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to save profile.',
+      );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleDuplicate = async (profileId: string) => {
+    setError(null);
+    const created = await onDuplicateProfile(profileId);
+    if (!created) {
+      setError(`Maximum ${INPUT_LIMITS.maxProfiles} profiles allowed.`);
     }
   };
 
@@ -152,20 +199,32 @@ function ProfilesTab({
         </div>
 
         <div>
-          <label
-            htmlFor="profile-name"
-            className="block text-[12.5px] font-medium text-[var(--sf-ink)] mb-1"
-          >
-            Profile name
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label
+              htmlFor="profile-name"
+              className="text-[12.5px] font-medium text-[var(--sf-ink)]"
+            >
+              Profile name
+            </label>
+            <span className="text-[11px] text-[var(--sf-ink-muted)] tabular-nums">
+              {editor.name.length}/{INPUT_LIMITS.profileNameMax}
+            </span>
+          </div>
           <div className="sf-input-well rounded-lg">
             <input
               id="profile-name"
               type="text"
+              maxLength={INPUT_LIMITS.profileNameMax}
               value={editor.name}
-              onChange={(e) =>
-                setEditor((prev) => (prev ? { ...prev, name: e.target.value } : null))
-              }
+              onChange={(e) => {
+                const val = e.target.value;
+                setError(
+                  containsUnsafeMarkup(val)
+                    ? 'HTML tags and script code are not allowed.'
+                    : null,
+                );
+                setEditor((prev) => (prev ? { ...prev, name: val } : null));
+              }}
               placeholder="e.g. Work, QA Testing, Personal"
               className="w-full bg-transparent px-3 py-2 text-[13px] text-[var(--sf-ink)] focus:outline-none"
               autoFocus
@@ -211,71 +270,112 @@ function ProfilesTab({
             >
               Full profile data
             </label>
-            {editor.userInfo.length > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setEditor((prev) => (prev ? { ...prev, userInfo: '' } : null))
-                }
-                className="sf-focus-ring cursor-pointer text-[11.5px] text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] px-1.5 py-0.5 rounded"
+            <div className="flex items-center gap-2">
+              <span
+                className={[
+                  'text-[11px] tabular-nums',
+                  editor.userInfo.length >= INPUT_LIMITS.profileUserInfoMax
+                    ? 'text-[var(--sf-danger)] font-medium'
+                    : editor.userInfo.length >=
+                        Math.floor(INPUT_LIMITS.profileUserInfoMax * 0.9)
+                      ? 'text-[var(--sf-warn)]'
+                      : 'text-[var(--sf-ink-muted)]',
+                ].join(' ')}
               >
-                Clear
-              </button>
-            )}
+                {editor.userInfo.length}/{INPUT_LIMITS.profileUserInfoMax}
+              </span>
+              {editor.userInfo.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setEditor((prev) => (prev ? { ...prev, userInfo: '' } : null));
+                  }}
+                  className="sf-focus-ring cursor-pointer text-[11.5px] text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] px-1.5 py-0.5 rounded"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
           <div className="sf-input-well rounded-lg">
             <textarea
               id="profile-userinfo"
               rows={4}
+              maxLength={INPUT_LIMITS.profileUserInfoMax}
               value={editor.userInfo}
-              onChange={(e) =>
+              onChange={(e) => {
+                const val = e.target.value;
+                setError(
+                  containsUnsafeMarkup(val)
+                    ? 'HTML tags, <script>, and executable URLs are not allowed.'
+                    : null,
+                );
                 setEditor((prev) =>
-                  prev ? { ...prev, userInfo: e.target.value } : null,
-                )
-              }
+                  prev
+                    ? {
+                        ...prev,
+                        userInfo: val.slice(0, INPUT_LIMITS.profileUserInfoMax),
+                      }
+                    : null,
+                );
+              }}
               placeholder="Full name, email, phone, address, city, postal code, company, role, bio..."
               className="block w-full bg-transparent px-3 py-2 text-[13px] leading-[1.45] text-[var(--sf-ink)] focus:outline-none resize-y min-h-[88px] max-h-[170px]"
             />
           </div>
         </div>
 
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="sf-card p-2.5 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
             <label
-              htmlFor="profile-temp-email"
+              htmlFor="profile-default-email"
               className="text-[12.5px] font-medium text-[var(--sf-ink)]"
             >
-              Linked GrabMail address{' '}
-              <span className="text-[var(--sf-ink-muted)] font-normal">(optional)</span>
+              Email
             </label>
-            {currentGrabMail && editor.tempEmail !== currentGrabMail && (
-              <button
-                type="button"
-                onClick={() =>
+            <label className="cursor-pointer inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--sf-ink-secondary)] select-none">
+              <input
+                type="checkbox"
+                checked={editor.useTempEmail}
+                onChange={(e) =>
                   setEditor((prev) =>
-                    prev ? { ...prev, tempEmail: currentGrabMail } : null,
+                    prev ? { ...prev, useTempEmail: e.target.checked } : null,
                   )
                 }
-                className="sf-focus-ring cursor-pointer text-[11.5px] font-medium text-[var(--sf-accent)] hover:underline"
-              >
-                Use current GrabMail
-              </button>
-            )}
+                className="w-3.5 h-3.5 accent-[var(--sf-accent)] rounded cursor-pointer"
+              />
+              <span>Use temp mail</span>
+            </label>
           </div>
-          <div className="sf-input-well rounded-lg">
-            <input
-              id="profile-temp-email"
-              type="email"
-              value={editor.tempEmail}
-              onChange={(e) =>
-                setEditor((prev) =>
-                  prev ? { ...prev, tempEmail: e.target.value } : null,
-                )
-              }
-              placeholder="e.g. qa.4f9a2b@grabmail.io"
-              className="w-full bg-transparent px-3 py-2 font-mono text-[12.5px] text-[var(--sf-ink)] focus:outline-none"
-            />
-          </div>
+
+          {editor.useTempEmail ? (
+            <div className="rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--sf-ink-secondary)] truncate">
+              {currentGrabMail || 'Temp mail'}
+            </div>
+          ) : (
+            <div className="sf-input-well rounded-lg">
+              <input
+                id="profile-default-email"
+                type="email"
+                maxLength={INPUT_LIMITS.profileEmailMax}
+                value={editor.tempEmail}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setError(
+                    containsUnsafeMarkup(val)
+                      ? 'Script or HTML characters are not allowed in email.'
+                      : null,
+                  );
+                  setEditor((prev) =>
+                    prev ? { ...prev, tempEmail: val } : null,
+                  );
+                }}
+                placeholder="Default email (blank falls back to temp mail)"
+                className="w-full bg-transparent px-3 py-1.5 font-mono text-[12px] text-[var(--sf-ink)] focus:outline-none"
+              />
+            </div>
+          )}
         </div>
 
         {error && (
@@ -408,12 +508,26 @@ function ProfilesTab({
                     </p>
                   )}
 
-                  {!isRandom && profile.tempEmail && (
-                    <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-mono text-[var(--sf-ink-muted)]">
-                      <PikaIcon icon={EnvelopeIcon} size={11} strokeWidth={1.85} />
-                      <span className="truncate max-w-[190px]">{profile.tempEmail}</span>
-                    </div>
-                  )}
+                  {!isRandom && (() => {
+                    const fallbackEmail =
+                      profile.tempEmail?.trim() ||
+                      extractEmailFromText(profile.userInfo || '');
+                    const displayLabel = profile.useTempEmail
+                      ? currentGrabMail || 'Temp mail'
+                      : fallbackEmail || currentGrabMail || 'Temp mail';
+                    const isTemp = profile.useTempEmail || !fallbackEmail;
+                    return (
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--sf-ink-muted)]">
+                        <PikaIcon icon={EnvelopeIcon} size={11} strokeWidth={1.85} />
+                        <span className="truncate max-w-[170px]">{displayLabel}</span>
+                        {isTemp && (
+                          <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-[var(--sf-surface-subtle)] text-[var(--sf-ink-muted)]">
+                            {profile.useTempEmail ? 'Temp' : 'Temp fallback'}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </button>
 
                 {!isRandom && (
@@ -429,7 +543,7 @@ function ProfilesTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() => void onDuplicateProfile(profile.id)}
+                      onClick={() => void handleDuplicate(profile.id)}
                       title="Duplicate profile"
                       aria-label={`Duplicate ${profile.name}`}
                       className="sf-focus-ring cursor-pointer w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors"
