@@ -5,11 +5,8 @@ import {
   ChevronDownIcon,
   EnvelopeIcon,
   HomeSimpleIcon,
-  LaptopIcon,
-  MoonIcon,
   Settings01Icon,
   SparkleAi01Icon,
-  SunIcon,
   UserIcon,
 } from '@pikaicons/core-free';
 import FillTab, { PopupTabId } from '@/components/FillTab';
@@ -24,7 +21,6 @@ import { PROVIDERS } from '@/ai/providers';
 import {
   ProfileAccent,
   resolveActiveFillEmail,
-  ThemeMode,
 } from '@/lib/storage';
 
 const ACCENT_DOT: Record<ProfileAccent, string> = {
@@ -95,14 +91,6 @@ function App() {
     };
   }, [profileMenuOpen]);
 
-  useEffect(() => {
-    if (preferences.theme === 'light' || preferences.theme === 'dark') {
-      document.documentElement.dataset.theme = preferences.theme;
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-  }, [preferences.theme]);
-
   const providerMeta = PROVIDERS[provider];
   const needsSetup =
     (providerMeta.requiresApiKey && !activeConfig.apiKey.trim()) ||
@@ -153,10 +141,10 @@ function App() {
   return (
     <div className="sf-shell">
       {/* Header with Brand + 1-click Profile Switcher + Status */}
-      <header className="px-4 py-3 border-b border-[var(--sf-border)] bg-[var(--sf-surface)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Logo size={24} decorative />
-          <span className="text-[15px] font-medium tracking-[-0.02em] text-[var(--sf-ink)]">
+      <header className="px-3.5 h-11 border-b border-[var(--sf-line)] bg-[var(--sf-surface-2)] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <Logo size={18} decorative />
+          <span className="text-[12.5px] font-[590] tracking-[-0.01em] text-[var(--sf-ink)]">
             SmartForm
           </span>
         </div>
@@ -170,140 +158,120 @@ function App() {
               onClick={() => setProfileMenuOpen((prev) => !prev)}
               aria-expanded={profileMenuOpen}
               aria-haspopup="listbox"
-              aria-controls={profileMenuOpen ? 'profile-menu' : undefined}
+              aria-controls="profile-menu"
               title="Switch active profile"
-              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 max-w-[138px] px-2.5 py-1.5 rounded-lg bg-[var(--sf-surface-subtle)] hover:bg-[var(--sf-surface-hover)] border border-[var(--sf-border)] text-[12px] font-medium text-[var(--sf-ink)] transition-colors"
+              className="t-press sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 max-w-[136px] min-h-[28px] px-2 rounded-[5px] bg-[var(--sf-surface-3)] hover:bg-[var(--sf-surface-hover)] border border-[var(--sf-line-strong)] text-[11.5px] font-medium text-[var(--sf-ink)]"
             >
               {activeProfile.mode === 'random' ? (
                 <PikaIcon
                   icon={SparkleAi01Icon}
-                  size={12}
+                  size={11}
                   strokeWidth={2}
                   className="text-emerald-500 shrink-0"
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className={`w-2 h-2 rounded-full shrink-0 ${ACCENT_DOT[activeProfile.accent]}`}
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${ACCENT_DOT[activeProfile.accent]}`}
                 />
               )}
               <span className="truncate">{activeProfile.name}</span>
               <PikaIcon
                 icon={ChevronDownIcon}
-                size={12}
+                size={11}
                 strokeWidth={2}
                 className="text-[var(--sf-ink-muted)] shrink-0"
               />
             </button>
 
-            {profileMenuOpen && (
-              <div
-                id="profile-menu"
-                role="listbox"
-                aria-label="Select active profile"
-                className="sf-menu absolute right-0 mt-2 w-52 p-1.5 z-50"
-              >
-                {profiles.map((prof) => {
-                  const selected = prof.id === activeProfileId;
-                  return (
-                    <button
-                      key={prof.id}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      onClick={() => {
-                        void selectActiveProfile(prof.id);
-                        setProfileMenuOpen(false);
-                        profileButtonRef.current?.focus();
-                      }}
-                      className="cursor-pointer w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left text-[12.5px] hover:bg-[var(--sf-surface-subtle)] text-[var(--sf-ink)] transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2 min-w-0">
-                        {prof.mode === 'random' ? (
-                          <PikaIcon
-                            icon={SparkleAi01Icon}
-                            size={12}
-                            strokeWidth={2}
-                            className="text-emerald-500 shrink-0"
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className={`w-2 h-2 rounded-full shrink-0 ${ACCENT_DOT[prof.accent]}`}
-                          />
-                        )}
-                        <span className="truncate">{prof.name}</span>
-                      </span>
-                      {selected && (
-                        <PikaIcon
-                          icon={CheckTickCircleIcon}
-                          size={13}
-                          strokeWidth={2}
-                          className="text-[var(--sf-accent-text)] shrink-0"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-                <div className="mt-1.5 pt-1.5 border-t border-[var(--sf-border)]">
+            <div
+              id="profile-menu"
+              role="listbox"
+              data-origin="top-right"
+              aria-label="Select active profile"
+              aria-hidden={!profileMenuOpen}
+              className={[
+                't-dropdown sf-menu absolute right-0 mt-1.5 w-52 p-1 z-50',
+                profileMenuOpen ? 'is-open' : '',
+              ].join(' ')}
+            >
+              {profiles.map((prof) => {
+                const selected = prof.id === activeProfileId;
+                return (
                   <button
+                    key={prof.id}
                     type="button"
+                    role="option"
+                    aria-selected={selected}
+                    tabIndex={profileMenuOpen ? 0 : -1}
                     onClick={() => {
+                      void selectActiveProfile(prof.id);
                       setProfileMenuOpen(false);
-                      setActiveTab('profiles');
                       profileButtonRef.current?.focus();
                     }}
-                    className="cursor-pointer w-full px-2.5 py-2 rounded-lg text-left text-[12px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
+                    className="cursor-pointer w-full px-2.5 py-2 rounded-[5px] flex items-center justify-between gap-2 text-left text-[12px] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-ink)] transition-colors"
                   >
-                    Manage profiles…
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      {prof.mode === 'random' ? (
+                        <PikaIcon
+                          icon={SparkleAi01Icon}
+                          size={11}
+                          strokeWidth={2}
+                          className="text-emerald-500 shrink-0"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${ACCENT_DOT[prof.accent]}`}
+                        />
+                      )}
+                      <span className="truncate">{prof.name}</span>
+                    </span>
+                    {selected && (
+                      <PikaIcon
+                        icon={CheckTickCircleIcon}
+                        size={12}
+                        strokeWidth={2}
+                        className="text-[var(--sf-accent-text)] shrink-0"
+                      />
+                    )}
                   </button>
-                </div>
+                );
+              })}
+              <div className="mt-1 pt-1 border-t border-[var(--sf-line)]">
+                <button
+                  type="button"
+                  tabIndex={profileMenuOpen ? 0 : -1}
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    setActiveTab('profiles');
+                    profileButtonRef.current?.focus();
+                  }}
+                  className="cursor-pointer w-full px-2.5 py-2 rounded-[5px] text-left text-[12px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
+                >
+                  Manage profiles…
+                </button>
               </div>
-            )}
+            </div>
           </div>
 
           <div
-            className="flex items-center gap-1.5 text-[11.5px] text-[var(--sf-ink-secondary)] whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 text-[11px] text-[var(--sf-ink-muted)] whitespace-nowrap shrink-0"
             title={statusMeta.label}
           >
             <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
             <span>{statusMeta.label}</span>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              const order: ThemeMode[] = ['system', 'light', 'dark'];
-              const next =
-                order[(order.indexOf(preferences.theme) + 1) % order.length];
-              void updatePreferences({ theme: next });
-            }}
-            title={`Theme: ${preferences.theme} (click to switch)`}
-            aria-label={`Theme: ${preferences.theme}. Switch theme`}
-            className="sf-focus-ring cursor-pointer w-8 h-8 rounded-lg inline-flex items-center justify-center text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)] transition-colors shrink-0"
-          >
-            <PikaIcon
-              icon={
-                preferences.theme === 'light'
-                  ? SunIcon
-                  : preferences.theme === 'dark'
-                    ? MoonIcon
-                    : LaptopIcon
-              }
-              size={14}
-              strokeWidth={1.85}
-            />
-          </button>
         </div>
       </header>
 
       {/* 4-Tab Nav */}
-      <div className="px-4 pt-2">
+      <div className="px-4 border-b border-[var(--sf-line)] shrink-0">
         <nav
           aria-label="SmartForm sections"
           role="tablist"
           onKeyDown={handleTabKeyDown}
-          className="flex items-center gap-0.5 overflow-x-auto"
+          className="flex items-center gap-4 sm:gap-5 -mb-px overflow-x-auto"
         >
           {navItems.map((item, index) => {
             const active = activeTab === item.id;
@@ -322,21 +290,14 @@ function App() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(item.id)}
                 className={[
-                  'sf-focus-ring cursor-pointer relative inline-flex shrink-0 items-center gap-1.5 rounded-t-lg px-2.5 pb-2 pt-1.5 text-[12.5px] font-medium transition-colors select-none',
+                  'sf-focus-ring cursor-pointer min-h-[38px] border-b-2 text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap select-none',
                   active
-                    ? 'text-[var(--sf-accent-text)]'
-                    : 'text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)]',
+                    ? 'border-[var(--sf-accent)] text-[var(--sf-ink)]'
+                    : 'border-transparent text-[var(--sf-ink-muted)] hover:text-[var(--sf-ink-secondary)]',
                 ].join(' ')}
               >
-                <PikaIcon icon={item.icon} size={13} strokeWidth={1.9} />
+                <PikaIcon icon={item.icon} size={12} strokeWidth={1.85} className="shrink-0" />
                 <span>{item.label}</span>
-                <span
-                  aria-hidden="true"
-                  className={[
-                    'absolute inset-x-1.5 bottom-0 h-[2px] rounded-full transition-colors',
-                    active ? 'bg-[var(--sf-accent)]' : 'bg-transparent',
-                  ].join(' ')}
-                />
               </button>
             );
           })}
@@ -353,83 +314,89 @@ function App() {
           activeTab === 'mail' ? 'flex flex-col overflow-hidden' : 'sf-scroll',
         ].join(' ')}
       >
-        {activeTab === 'fill' && (() => {
-          const resolvedEmail = resolveActiveFillEmail(
-            activeProfile,
-            grabMail.effectiveAddress,
-            preferences.autoFillTempEmail,
-          );
-          return (
-            <FillTab
-              activeProfile={activeProfile}
-              provider={provider}
-              activeConfig={activeConfig}
-              preferences={preferences}
-              effectiveTempEmail={
-                resolvedEmail.email || grabMail.effectiveAddress
-              }
-              emailSource={resolvedEmail.source}
-              onNavigate={setActiveTab}
-              onToggleAutoFillEmail={(enabled) =>
-                updatePreferences({ autoFillTempEmail: enabled })
-              }
+        <div
+          key={activeTab}
+          className={[
+            't-panel-fade',
+            activeTab === 'mail' ? 'flex-1 min-h-0 flex flex-col' : '',
+          ].join(' ')}
+        >
+          {activeTab === 'fill' && (() => {
+            const resolvedEmail = resolveActiveFillEmail(
+              activeProfile,
+              grabMail.effectiveAddress,
+              preferences.autoFillTempEmail,
+            );
+            return (
+              <FillTab
+                activeProfile={activeProfile}
+                provider={provider}
+                activeConfig={activeConfig}
+                preferences={preferences}
+                effectiveTempEmail={
+                  resolvedEmail.email || grabMail.effectiveAddress
+                }
+                emailSource={resolvedEmail.source}
+                onNavigate={setActiveTab}
+                onToggleAutoFillEmail={(enabled) =>
+                  updatePreferences({ autoFillTempEmail: enabled })
+                }
+              />
+            );
+          })()}
+
+          {activeTab === 'profiles' && (
+            <ProfilesTab
+              profiles={profiles}
+              activeProfileId={activeProfileId}
+              currentGrabMail={grabMail.effectiveAddress}
+              onSelectProfile={selectActiveProfile}
+              onCreateProfile={createProfile}
+              onUpdateProfile={updateProfile}
+              onDuplicateProfile={duplicateProfile}
+              onDeleteProfile={deleteProfile}
             />
-          );
-        })()}
+          )}
 
-        {activeTab === 'profiles' && (
-          <ProfilesTab
-            profiles={profiles}
-            activeProfileId={activeProfileId}
-            currentGrabMail={grabMail.effectiveAddress}
-            onSelectProfile={selectActiveProfile}
-            onCreateProfile={createProfile}
-            onUpdateProfile={updateProfile}
-            onDuplicateProfile={duplicateProfile}
-            onDeleteProfile={deleteProfile}
-          />
-        )}
+          {activeTab === 'mail' && (
+            <MailTab
+              mailState={mailState}
+              preferences={preferences}
+              isBusy={grabMail.isBusy}
+              isRefreshing={grabMail.isRefreshing}
+              actionNotice={grabMail.actionNotice}
+              effectiveAddress={grabMail.effectiveAddress}
+              selectedMessage={grabMail.selectedMessage}
+              onClearSelectedMessage={() => grabMail.setSelectedMessage(null)}
+              onGenerateAddress={grabMail.generateAddress}
+              onUpdatePreferences={updatePreferences}
+              onPollNow={() => grabMail.pollNow(false)}
+              onOpenMessage={grabMail.openMessage}
+              onDeleteMessage={grabMail.deleteMessage}
+              onClearInbox={grabMail.clearInbox}
+            />
+          )}
 
-        {activeTab === 'mail' && (
-          <MailTab
-            mailState={mailState}
-            preferences={preferences}
-            isBusy={grabMail.isBusy}
-            isRefreshing={grabMail.isRefreshing}
-            actionNotice={grabMail.actionNotice}
-            effectiveAddress={grabMail.effectiveAddress}
-            selectedMessage={grabMail.selectedMessage}
-            onClearSelectedMessage={() => grabMail.setSelectedMessage(null)}
-            onGenerateAddress={grabMail.generateAddress}
-            onUpdatePreferences={updatePreferences}
-            onPollNow={() => grabMail.pollNow(false)}
-            onOpenMessage={grabMail.openMessage}
-            onDeleteMessage={grabMail.deleteMessage}
-            onClearInbox={grabMail.clearInbox}
-          />
-        )}
-
-        {activeTab === 'settings' && (
-          <SettingsTab
-            provider={provider}
-            providerConfigs={providerConfigs}
-            openrouterModels={openrouterModels}
-            preferences={preferences}
-            grabMailAddress={grabMail.effectiveAddress}
-            onSelectProvider={setActiveProvider}
-            onUpdateProviderConfig={updateProviderConfig}
-            onRefreshOpenRouterFreeModels={refreshOpenRouterFreeModels}
-            onFetchCustomModels={fetchCustomModels}
-            onTestConnection={testConnection}
-            onUpdatePreferences={updatePreferences}
-            onSetCustomGrabMailName={grabMail.setCustomLocalPart}
-            onGenerateGrabMailAddress={grabMail.generateAddress}
-          />
-        )}
+          {activeTab === 'settings' && (
+            <SettingsTab
+              provider={provider}
+              providerConfigs={providerConfigs}
+              openrouterModels={openrouterModels}
+              grabMailAddress={grabMail.effectiveAddress}
+              onSelectProvider={setActiveProvider}
+              onUpdateProviderConfig={updateProviderConfig}
+              onRefreshOpenRouterFreeModels={refreshOpenRouterFreeModels}
+              onFetchCustomModels={fetchCustomModels}
+              onTestConnection={testConnection}
+              onSetCustomGrabMailName={grabMail.setCustomLocalPart}
+              onGenerateGrabMailAddress={grabMail.generateAddress}
+            />
+          )}
+        </div>
       </main>
 
       {/* Footer */}
-      <footer className="px-4 py-2.5 border-t border-[var(--sf-border)] bg-[var(--sf-surface)] flex items-center justify-between gap-2">
+      <footer className="px-4 py-2.5 border-t border-[var(--sf-line)] bg-[var(--sf-surface-2)] flex items-center justify-between gap-2 shrink-0">
         <span className="text-[11.5px] text-[var(--sf-ink-muted)] whitespace-nowrap">
           SmartForm 2.0
         </span>
