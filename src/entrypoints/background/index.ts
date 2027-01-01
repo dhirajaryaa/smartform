@@ -30,10 +30,18 @@ import {
   getProfilesState,
   GrabMailMessageSummary,
   GrabMailState,
+  resolveActiveFillEmail,
   STORAGE_KEYS,
   updateMailState,
 } from '@/lib/storage';
 import { buildSmartFormPrompt } from '@/utils/prompt';
+import {
+  INPUT_LIMITS,
+  sanitizePlainText,
+  validateApiKey,
+  validateBaseUrl,
+  validateModelId,
+} from '@/utils/validation';
 
 const CONTEXT_MENU_FILL_ID = 'smartform-auto-filler';
 const LOCK_STALE_MS = 90_000;
@@ -108,7 +116,7 @@ async function refreshGrabMailInbox(): Promise<{
         const updated = await updateMailState({
           pollStatus: 'rate_limited',
           retryAfterUntil: retryAt,
-          statusMessage: gate.message ?? 'Rate limited by GrabMail.',
+          statusMessage: gate.message ?? 'Temp mail rate limited.',
         });
         return { state: updated, notice: gate.message };
       }
@@ -179,7 +187,7 @@ async function refreshGrabMailInbox(): Promise<{
   } catch (err) {
     const prev = await getMailState();
     const message =
-      err instanceof Error ? err.message : 'Could not reach GrabMail.';
+      err instanceof Error ? err.message : 'Could not reach temp mail service.';
     const status = err instanceof GrabMailApiError ? err.status : 0;
 
     if (status === 401 || status === 402 || status === 403 || status === 404) {
@@ -290,23 +298,42 @@ export default defineBackground(() => {
             return;
           }
 
+          const keyCheck = validateApiKey(
+            config.apiKey,
+            provider,
+            providerMeta.requiresApiKey,
+          );
+          if (!keyCheck.valid) {
+            sendResponse({
+              status: 'error',
+              errorCode: 'INVALID_API_KEY',
+              message: keyCheck.error || 'Invalid API key in Settings.',
+            });
+            return;
+          }
+
+          let cleanBaseUrl = config.baseUrl;
           if (provider === 'custom') {
-            if (!config.baseUrl?.trim()) {
+            const urlCheck = validateBaseUrl(config.baseUrl || '');
+            if (!urlCheck.valid) {
               sendResponse({
                 status: 'error',
-                errorCode: 'MISSING_URL',
-                message: 'Enter a base URL for your Custom/Local endpoint in Settings.',
+                errorCode: 'INVALID_URL',
+                message: urlCheck.error || 'Invalid Base URL in Settings.',
               });
               return;
             }
-            if (!config.model.trim()) {
-              sendResponse({
-                status: 'error',
-                errorCode: 'MISSING_MODEL',
-                message: 'Enter a model ID for your Custom/Local endpoint in Settings.',
-              });
-              return;
-            }
+            cleanBaseUrl = urlCheck.sanitized;
+          }
+
+          const modelCheck = validateModelId(config.model, true);
+          if (!modelCheck.valid) {
+            sendResponse({
+              status: 'error',
+              errorCode: 'INVALID_MODEL',
+              message: modelCheck.error || 'Invalid model ID in Settings.',
+            });
+            return;
           }
 
           const isLocal = provider === 'custom' && isLocalEndpointUrl(config.baseUrl);
@@ -321,24 +348,45 @@ export default defineBackground(() => {
             return;
           }
 
-          const tempEmailForPrompt =
-            prefs.autoFillTempEmail && mailState.address.trim()
-              ? mailState.address.trim()
-              : activeProfile.tempEmail?.trim() || '';
+          const tempEmailForPrompt = resolveActiveFillEmail(
+            activeProfile,
+            mailState.address,
+            prefs.autoFillTempEmail,
+          ).email;
+
+          const safePayload =
+            message.data && typeof message.data === 'object'
+              ? {
+                  ...message.data,
+                  heading: sanitizePlainText(
+                    String(message.data.heading || ''),
+                    INPUT_LIMITS.pageHeadingMax,
+                    false,
+                  ),
+                }
+              : message.data;
 
           const prompt = buildSmartFormPrompt({
             mode: activeProfile.mode,
-            userInfo: activeProfile.userInfo ?? '',
-            tempEmail: tempEmailForPrompt,
+            userInfo: sanitizePlainText(
+              activeProfile.userInfo ?? '',
+              INPUT_LIMITS.profileUserInfoMax,
+              true,
+            ),
+            tempEmail: sanitizePlainText(
+              tempEmailForPrompt,
+              INPUT_LIMITS.profileEmailMax,
+              false,
+            ),
             timezone: String(message.data?.timezone || 'UTC'),
-            formDataPayload: message.data,
+            formDataPayload: safePayload,
           });
 
           const resolved: ResolvedAIConfig = {
             provider,
-            apiKey: config.apiKey,
-            model: config.model,
-            baseUrl: config.baseUrl,
+            apiKey: keyCheck.sanitized,
+            model: modelCheck.sanitized,
+            baseUrl: cleanBaseUrl,
           };
 
           const llmRes = await callAI(prompt, resolved);
@@ -408,7 +456,39 @@ export default defineBackground(() => {
           model: string;
           baseUrl?: string;
         };
-        const result = await testProviderConnection(payload);
+        const provMeta = PROVIDERS[payload.provider];
+        const keyCheck = validateApiKey(
+          payload.apiKey || '',
+          payload.provider,
+          provMeta.requiresApiKey,
+        );
+        if (!keyCheck.valid) {
+          sendResponse({ success: false, message: keyCheck.error || 'Invalid API key.' });
+          return;
+        }
+        const modelCheck = validateModelId(
+          payload.model || '',
+          payload.provider === 'custom',
+        );
+        if (!modelCheck.valid) {
+          sendResponse({ success: false, message: modelCheck.error || 'Invalid model ID.' });
+          return;
+        }
+        let cleanBaseUrl = payload.baseUrl;
+        if (payload.provider === 'custom') {
+          const urlCheck = validateBaseUrl(payload.baseUrl || '');
+          if (!urlCheck.valid) {
+            sendResponse({ success: false, message: urlCheck.error || 'Invalid Base URL.' });
+            return;
+          }
+          cleanBaseUrl = urlCheck.sanitized;
+        }
+        const result = await testProviderConnection({
+          provider: payload.provider,
+          apiKey: keyCheck.sanitized,
+          model: modelCheck.sanitized,
+          baseUrl: cleanBaseUrl,
+        });
         sendResponse(result);
       })();
       return true;
@@ -437,9 +517,29 @@ export default defineBackground(() => {
     if (action === 'fetch-custom-models') {
       (async () => {
         try {
+          const urlCheck = validateBaseUrl(String(message.baseUrl || ''));
+          if (!urlCheck.valid) {
+            sendResponse({
+              success: false,
+              message: urlCheck.error || 'Invalid Base URL.',
+            });
+            return;
+          }
+          const keyCheck = validateApiKey(
+            typeof message.apiKey === 'string' ? message.apiKey : '',
+            'custom',
+            false,
+          );
+          if (!keyCheck.valid) {
+            sendResponse({
+              success: false,
+              message: keyCheck.error || 'Invalid API key.',
+            });
+            return;
+          }
           const res = await fetchCustomEndpointModels(
-            String(message.baseUrl || ''),
-            typeof message.apiKey === 'string' ? message.apiKey : undefined,
+            urlCheck.sanitized,
+            keyCheck.sanitized || undefined,
           );
           sendResponse({ success: true, ...res });
         } catch (err) {
@@ -500,7 +600,7 @@ export default defineBackground(() => {
         if (!mailState.address.trim()) {
           sendResponse({
             success: false,
-            message: 'Generate or enter a GrabMail address first.',
+            message: 'Generate a temp mail address first.',
           });
           return;
         }
