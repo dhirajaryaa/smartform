@@ -1,4 +1,8 @@
-# 🚀 SmartForm – AI-Powered Smart Form Auto Filler
+<p>
+  <img src="./public/logo.svg" width="56" height="56" alt="SmartForm logo" />
+</p>
+
+# SmartForm – AI-Powered Smart Form Auto Filler
 
 > Fill web forms instantly with intelligent, AI-generated data.
 
