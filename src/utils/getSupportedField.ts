@@ -1,56 +1,90 @@
-export function supportedField(el: HTMLElement): boolean {
-    // Skip invisible elements
-    const style = window.getComputedStyle(el);
-    if (style.display === "none" || style.visibility === "hidden") {
-        return false;
-    }
+const ALLOWED_INPUT_TYPES = new Set([
+  'text',
+  'email',
+  'tel',
+  'number',
+  'url',
+  'date',
+]);
 
-    // Skip disabled
-    if ((el as any).disabled) return false;
+const SENSITIVE_AUTOCOMPLETE_TOKENS = new Set([
+  'current-password',
+  'new-password',
+  'cc-name',
+  'cc-given-name',
+  'cc-additional-name',
+  'cc-family-name',
+  'cc-number',
+  'cc-exp',
+  'cc-exp-month',
+  'cc-exp-year',
+  'cc-csc',
+  'cc-type',
+]);
 
-    // INPUT elements
-    if (el instanceof HTMLInputElement) {
-        const type = el.type.toLowerCase();
+const SENSITIVE_FIELD_PATTERN =
+  /\b(password|passwd|card[-_\s]?number|cc[-_]?num|cvv|cvc|csc|security[-_\s]?code)\b/i;
 
-        const allowedTypes = [
-            "text",
-            "email",
-            "tel",
-            "number",
-            "url"
-        ];
+function isSensitiveField(el: HTMLElement): boolean {
+  const autocomplete = (el.getAttribute('autocomplete') || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
 
-        if (!allowedTypes.includes(type)) return false;
+  if (autocomplete.some((token) => SENSITIVE_AUTOCOMPLETE_TOKENS.has(token))) {
+    return true;
+  }
 
-        // Skip hidden, submit, button etc
-        if (
-            ["hidden", "submit", "button", "reset", "file", "checkbox", "radio", "color", "date"].includes(type)
-        ) {
-            return false;
-        }
+  const nameId = `${el.getAttribute('name') || ''} ${el.getAttribute('id') || ''}`;
+  return SENSITIVE_FIELD_PATTERN.test(nameId);
+}
 
-        // Skip already filled
-        if (el.value.trim() !== "") return false;
-
-        return true;
-    }
-
-    // TEXTAREA
-    if (el instanceof HTMLTextAreaElement) {
-        if (el.value.trim() !== "") return false;
-        return true;
-    }
-
-    // SELECT (optional support)
-    if (el instanceof HTMLSelectElement) {
-        return true;
-    }
-
-    // Contenteditable
-    if (el.isContentEditable) return true;
-
-    // ARIA textbox
-    if (el.getAttribute("role") === "textbox") return true;
-
+function isElementVisible(el: HTMLElement): boolean {
+  if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') {
     return false;
+  }
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') {
+    return false;
+  }
+  return el.getClientRects().length > 0;
+}
+
+export function supportedField(el: HTMLElement): boolean {
+  if (!isElementVisible(el)) return false;
+
+  if (
+    (el as HTMLInputElement).disabled ||
+    (el as HTMLInputElement).readOnly ||
+    el.getAttribute('aria-disabled') === 'true' ||
+    el.getAttribute('aria-readonly') === 'true'
+  ) {
+    return false;
+  }
+
+  if (isSensitiveField(el)) return false;
+
+  if (el instanceof HTMLInputElement) {
+    const type = (el.type || 'text').toLowerCase();
+    if (!ALLOWED_INPUT_TYPES.has(type)) return false;
+    return el.value.trim() === '';
+  }
+
+  if (el instanceof HTMLTextAreaElement) {
+    return el.value.trim() === '';
+  }
+
+  if (el instanceof HTMLSelectElement) {
+    // Only skip if the user/page has already selected a non-default option.
+    if (el.selectedIndex > 0 && el.value.trim() !== '') {
+      return false;
+    }
+    return el.options.length > 0;
+  }
+
+  if (el.isContentEditable || el.getAttribute('role') === 'textbox') {
+    return (el.textContent || '').trim() === '';
+  }
+
+  return false;
 }
