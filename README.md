@@ -36,9 +36,10 @@
 * Untrusted HTML emails are converted to sanitized Markdown before rendering (zero raw `innerHTML`)
 
 ### 🎨 Redesigned UI & In-Page Overlays
-* **4-tab popup:** Home, Profiles, Mail, and Settings with **System / Light / Dark** theme support
+* **4-tab popup:** Home, Profiles, Mail, and Settings with a **dark-only** interface (theme toggle removed in v2.0)
 * **Onboarding welcome page:** Opens automatically on fresh install and from Settings
 * **Shadow DOM active form beam & toast stack:** Smooth border beam and status toasts isolated from host-page CSS with zero layout shift and `prefers-reduced-motion` support
+* **Keyboard-friendly navigation:** Arrow keys, Home, and End switch popup tabs; visible focus states throughout
 
 ### 🛡️ Safety, Locks & Rate Limiting
 * Never auto-submits forms; never fills hidden, disabled, readonly, already-filled, `password`, `file`, or payment/card fields
@@ -87,18 +88,32 @@ SmartForm detects native `input` (`text`, `email`, `tel`, `number`, `url`, `date
 
 ### Install from Release
 
-1. Download the latest release ZIP (`2.0.0`).
+1. Download the release ZIP for your browser:
+   * Chrome / Chromium: `smart-form-filler-2.0.0-chrome.zip`
+   * Firefox: `smart-form-filler-2.0.0-firefox.zip`
 2. Extract the archive.
 3. For Chrome/Chromium: open `chrome://extensions/`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
-4. For Firefox: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `manifest.json` inside the extracted folder.
+4. For Firefox: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `manifest.json` inside the extracted folder (or submit the Firefox ZIP to AMO for a signed install).
 
 ### Build from Source
 
 ```bash
 bun install
-bun run compile       # TypeScript check (tsc --noEmit)
-bun run build         # Production Chrome MV3 build -> dist/chrome-mv3
-bun run build:firefox # Production Firefox build -> dist/firefox-mv2
+
+# Development
+bun run dev            # Dev mode (Chrome)
+bun run dev:firefox    # Dev mode (Firefox)
+
+# Type-check
+bun run compile        # tsc --noEmit
+
+# Production builds
+bun run build          # Chrome MV3 -> dist/chrome-mv3
+bun run build:firefox  # Firefox MV2 -> dist/firefox-mv2
+
+# Release packages
+bun run zip            # -> dist/smart-form-filler-2.0.0-chrome.zip
+bun run zip:firefox    # -> dist/smart-form-filler-2.0.0-firefox.zip (+ sources zip)
 ```
 
 *(Scripts also work with `pnpm`.)*
