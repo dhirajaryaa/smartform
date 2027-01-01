@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { browser, storage } from '#imports';
 import { OPENROUTER_FREE_MODELS } from '@/ai/providers';
 import {
@@ -58,6 +58,7 @@ function useFormData() {
   const [activeProfileId, setActiveProfileId] = useState<string>('prof_default');
   const [preferences, setPreferencesState] =
     useState<SmartFormPreferences>(DEFAULT_PREFERENCES);
+  const preferencesRef = useRef<SmartFormPreferences>(DEFAULT_PREFERENCES);
   const [mailState, setMailState] = useState<GrabMailState>(DEFAULT_MAIL_STATE);
   const [lastFillSummary, setLastFillSummary] = useState<LastFillSummary | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -84,6 +85,7 @@ function useFormData() {
     setProviderConfigs(providerData.allConfigs);
     setProfiles(profilesData.profiles);
     setActiveProfileId(profilesData.activeProfileId);
+    preferencesRef.current = prefsData;
     setPreferencesState(prefsData);
     setMailState(mailData);
     setLastFillSummary(lastFill ?? null);
@@ -131,7 +133,11 @@ function useFormData() {
     const unwatchPrefs = storage.watch<SmartFormPreferences>(
       STORAGE_KEYS.preferences,
       (val) => {
-        if (val) setPreferencesState({ ...DEFAULT_PREFERENCES, ...val });
+        if (val) {
+          const nextPrefs = { ...DEFAULT_PREFERENCES, ...val };
+          preferencesRef.current = nextPrefs;
+          setPreferencesState(nextPrefs);
+        }
       },
     );
     const unwatchMail = storage.watch<GrabMailState>(STORAGE_KEYS.mailState, (val) => {
@@ -395,11 +401,13 @@ function useFormData() {
 
   const updatePreferences = useCallback(
     async (patch: Partial<SmartFormPreferences>) => {
-      let next!: SmartFormPreferences;
-      setPreferencesState((prev) => {
-        next = { ...DEFAULT_PREFERENCES, ...prev, ...patch };
-        return next;
-      });
+      const next: SmartFormPreferences = {
+        ...DEFAULT_PREFERENCES,
+        ...preferencesRef.current,
+        ...patch,
+      };
+      preferencesRef.current = next;
+      setPreferencesState(next);
       await storage.setItem(STORAGE_KEYS.preferences, next);
     },
     [],
