@@ -50,8 +50,8 @@ function syncBeamGeometry(
     return;
   }
 
-  const pad = 5;
-  const edgeMargin = 4;
+  const pad = 10;
+  const edgeMargin = 6;
   const rawLeft = Math.round(rect.left - pad);
   const rawTop = Math.round(rect.top - pad);
   const rawRight = Math.round(rect.right + pad);
@@ -69,8 +69,8 @@ function syncBeamGeometry(
   const rawRadius = parseFloat(computed.borderRadius || '0');
   const radius =
     Number.isFinite(rawRadius) && rawRadius > 0
-      ? Math.min(20, Math.round(rawRadius) + 4)
-      : 12;
+      ? Math.min(24, Math.round(rawRadius) + 8)
+      : 14;
 
   frame.style.opacity = '1';
   frame.style.top = `${clampedTop}px`;
@@ -79,11 +79,11 @@ function syncBeamGeometry(
   frame.style.height = `${height}px`;
   frame.style.borderRadius = `${radius}px`;
 
-  if (clampedTop < 18) {
+  if (clampedTop < 22) {
     pill.style.top = '8px';
     pill.style.right = '10px';
   } else {
-    pill.style.top = '-12px';
+    pill.style.top = '-13px';
     pill.style.right = '12px';
   }
 }
@@ -119,13 +119,17 @@ export function setFormActiveStyle(
       --sf-pill-border: #cbd5e1;
       --sf-pill-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
       --sf-pill-dot: #2563eb;
+      --sf-frame-fill: rgba(37, 99, 235, 0.045);
+      --sf-frame-ring: rgba(37, 99, 235, 0.36);
+      --sf-frame-glow: rgba(37, 99, 235, 0.24);
 
       position: fixed;
       pointer-events: none;
       box-sizing: border-box;
       opacity: 0;
       transition: opacity 160ms ease;
-      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.28), 0 0 22px rgba(37, 99, 235, 0.18);
+      background: var(--sf-frame-fill);
+      box-shadow: 0 0 0 1px var(--sf-frame-ring), 0 0 26px var(--sf-frame-glow);
     }
     .sf-beam-frame[data-theme="dark"] {
       --sf-pill-bg: #0f172a;
@@ -133,6 +137,9 @@ export function setFormActiveStyle(
       --sf-pill-border: rgba(96, 165, 250, 0.45);
       --sf-pill-shadow: 0 4px 14px rgba(15, 23, 42, 0.38);
       --sf-pill-dot: #60a5fa;
+      --sf-frame-fill: rgba(59, 130, 246, 0.075);
+      --sf-frame-ring: rgba(96, 165, 250, 0.45);
+      --sf-frame-glow: rgba(59, 130, 246, 0.28);
     }
     @media (prefers-color-scheme: dark) {
       .sf-beam-frame:not([data-theme="light"]) {
@@ -141,13 +148,16 @@ export function setFormActiveStyle(
         --sf-pill-border: rgba(96, 165, 250, 0.45);
         --sf-pill-shadow: 0 4px 14px rgba(15, 23, 42, 0.38);
         --sf-pill-dot: #60a5fa;
+        --sf-frame-fill: rgba(59, 130, 246, 0.075);
+        --sf-frame-ring: rgba(96, 165, 250, 0.45);
+        --sf-frame-glow: rgba(59, 130, 246, 0.28);
       }
     }
     .sf-beam-ring {
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      padding: 2.5px;
+      padding: 3px;
       overflow: hidden;
       -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
       -webkit-mask-composite: xor;
@@ -157,18 +167,19 @@ export function setFormActiveStyle(
     .sf-beam-ring::before {
       content: "";
       position: absolute;
-      top: -60%;
-      left: -60%;
-      width: 220%;
-      height: 220%;
+      top: 50%;
+      left: 50%;
+      width: 240vmax;
+      height: 240vmax;
+      transform: translate(-50%, -50%) rotate(0deg);
       background: conic-gradient(
         from 0deg,
-        rgba(37, 99, 235, 0.16) 0deg,
-        rgba(37, 99, 235, 0.16) 225deg,
-        #38bdf8 275deg,
-        #2563eb 320deg,
-        #93c5fd 350deg,
-        rgba(37, 99, 235, 0.16) 360deg
+        rgba(37, 99, 235, 0.22) 0deg,
+        rgba(37, 99, 235, 0.22) 220deg,
+        #38bdf8 272deg,
+        #2563eb 318deg,
+        #93c5fd 348deg,
+        rgba(37, 99, 235, 0.22) 360deg
       );
       animation: sf-beam-spin 1.8s linear infinite;
       will-change: transform;
@@ -201,8 +212,11 @@ export function setFormActiveStyle(
       animation: sf-beam-pulse 1.2s ease-in-out infinite;
     }
     @keyframes sf-beam-spin {
+      from {
+        transform: translate(-50%, -50%) rotate(0deg);
+      }
       to {
-        transform: rotate(360deg);
+        transform: translate(-50%, -50%) rotate(360deg);
       }
     }
     @keyframes sf-beam-pulse {
