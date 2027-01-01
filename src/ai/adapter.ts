@@ -6,6 +6,7 @@ import {
   ResolvedAIConfig,
   SmartAIResponse,
 } from '@/ai/types';
+import { API_TIMEOUT_MS, isTimeoutError, withRequestTimeout } from '@/lib/http';
 
 export async function callAI(
   prompt: string,
@@ -69,19 +70,30 @@ export async function testProviderConnection(
 
   const startedAt = Date.now();
   try {
-    const res = await fetch(`${providerMeta.baseURL}/key`, {
-      method: 'GET',
-      headers: providerMeta.headers(config.apiKey.trim()),
-    });
+    const check = await withRequestTimeout(
+      API_TIMEOUT_MS.aiMetadata,
+      async (signal) => {
+        const res = await fetch(`${providerMeta.baseURL}/key`, {
+          method: 'GET',
+          headers: providerMeta.headers(config.apiKey.trim()),
+          signal,
+        });
+        if (!res.ok) {
+          const detail = extractProviderErrorDetail(await res.text().catch(() => ''));
+          return { ok: false as const, status: res.status, detail };
+        }
+        return { ok: true as const };
+      },
+      `${providerMeta.label} connection test`,
+    );
     const latencyMs = Date.now() - startedAt;
-    if (!res.ok) {
-      const detail = extractProviderErrorDetail(await res.text().catch(() => ''));
+    if (!check.ok) {
       return {
         success: false,
         message:
-          res.status === 401
+          check.status === 401
             ? 'OpenRouter API key is invalid (401).'
-            : detail || `OpenRouter check failed (${res.status}).`,
+            : check.detail || `OpenRouter check failed (${check.status}).`,
       };
     }
     return {
@@ -89,7 +101,13 @@ export async function testProviderConnection(
       latencyMs,
       message: `OpenRouter key verified in ${latencyMs}ms.`,
     };
-  } catch {
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return {
+        success: false,
+        message: err.message,
+      };
+    }
     return {
       success: false,
       message: `Network error reaching ${providerMeta.label}.`,

@@ -1,4 +1,5 @@
 import { OpenRouterModelOption, ProviderName } from '@/ai/types';
+import { API_TIMEOUT_MS, withRequestTimeout } from '@/lib/http';
 
 export interface ProviderConfig {
   id: ProviderName;
@@ -185,24 +186,31 @@ export function extractProviderErrorDetail(rawText: string): string {
 }
 
 export async function fetchOpenRouterFreeModels(): Promise<OpenRouterModelOption[]> {
-  const res = await fetch(`${PROVIDERS.openrouter.baseURL}/models`, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-  });
+  const payload = await withRequestTimeout(
+    API_TIMEOUT_MS.aiMetadata,
+    async (signal) => {
+      const res = await fetch(`${PROVIDERS.openrouter.baseURL}/models`, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal,
+      });
 
-  if (!res.ok) {
-    throw new Error(`OpenRouter models lookup failed (${res.status}).`);
-  }
+      if (!res.ok) {
+        throw new Error(`OpenRouter models lookup failed (${res.status}).`);
+      }
 
-  const payload = (await res.json()) as {
-    data?: Array<{
-      id?: string;
-      name?: string;
-      context_length?: number;
-      pricing?: { prompt?: string; completion?: string };
-      supported_parameters?: string[];
-    }>;
-  };
+      return (await res.json()) as {
+        data?: Array<{
+          id?: string;
+          name?: string;
+          context_length?: number;
+          pricing?: { prompt?: string; completion?: string };
+          supported_parameters?: string[];
+        }>;
+      };
+    },
+    'OpenRouter models request',
+  );
 
   const rows = Array.isArray(payload.data) ? payload.data : [];
   const freeModels: OpenRouterModelOption[] = rows

@@ -44,7 +44,7 @@ import {
 } from '@/utils/validation';
 
 const CONTEXT_MENU_FILL_ID = 'smartform-auto-filler';
-const LOCK_STALE_MS = 90_000;
+const LOCK_STALE_MS = 120_000;
 
 interface TabFillLock {
   tabId: number;

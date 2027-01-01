@@ -5,13 +5,20 @@ import {
   PROVIDERS,
 } from '@/ai/providers';
 import { SmartAIResponse } from '@/ai/types';
+import { API_TIMEOUT_MS, isTimeoutError, withRequestTimeout } from '@/lib/http';
 
 async function sendOpenRouterRequest(
   prompt: string,
   apiKey: string,
   model: string,
   useJsonFormat: boolean,
-): Promise<Response> {
+  signal: AbortSignal,
+): Promise<{
+  ok: boolean;
+  status: number;
+  retryAfterMs?: number;
+  rawBody: string;
+}> {
   const provider = PROVIDERS.openrouter;
   const body: Record<string, unknown> = {
     model,
@@ -30,11 +37,19 @@ async function sendOpenRouterRequest(
     body.response_format = { type: 'json_object' };
   }
 
-  return fetch(`${provider.baseURL}/chat/completions`, {
+  const res = await fetch(`${provider.baseURL}/chat/completions`, {
     method: 'POST',
     headers: provider.headers(apiKey),
     body: JSON.stringify(body),
+    signal,
   });
+
+  return {
+    ok: res.ok,
+    status: res.status,
+    retryAfterMs: parseRetryAfterMs(res),
+    rawBody: await res.text(),
+  };
 }
 
 export async function callOpenRouter(
@@ -49,10 +64,48 @@ export async function callOpenRouter(
   const knownModel = OPENROUTER_FREE_MODELS.find((m) => m.id === model);
   const tryJsonModeFirst = knownModel?.supportsJsonMode !== false;
 
-  let res: Response;
+  let response: {
+    ok: boolean;
+    status: number;
+    retryAfterMs?: number;
+    rawBody: string;
+  };
   try {
-    res = await sendOpenRouterRequest(prompt, apiKey, model, tryJsonModeFirst);
-  } catch {
+    response = await withRequestTimeout(
+      API_TIMEOUT_MS.aiChat,
+      async (signal) => {
+        const first = await sendOpenRouterRequest(
+          prompt,
+          apiKey,
+          model,
+          tryJsonModeFirst,
+          signal,
+        );
+        // Some OpenRouter free models reject `response_format: { type: "json_object" }`.
+        // Retry once without `response_format` and rely on prompt + safe JSON extraction.
+        if (!first.ok && first.status === 400 && tryJsonModeFirst) {
+          const lowerErr = first.rawBody.toLowerCase();
+          if (
+            lowerErr.includes('response_format') ||
+            lowerErr.includes('structured') ||
+            lowerErr.includes('json_object') ||
+            lowerErr.includes('unsupported')
+          ) {
+            return sendOpenRouterRequest(prompt, apiKey, model, false, signal);
+          }
+        }
+        return first;
+      },
+      'OpenRouter',
+    );
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return {
+        success: false,
+        errorCode: 'TIMEOUT',
+        message: `${err.message} Try again or switch to another free model.`,
+      };
+    }
     return {
       success: false,
       errorCode: 'NETWORK_ERROR',
@@ -60,28 +113,12 @@ export async function callOpenRouter(
     };
   }
 
-  // Some OpenRouter free models reject `response_format: { type: "json_object" }`.
-  // Retry once without `response_format` and rely on prompt + safe JSON extraction.
-  if (!res.ok && res.status === 400 && tryJsonModeFirst) {
-    const firstErrText = await res.text().catch(() => '');
-    const lowerErr = firstErrText.toLowerCase();
-    if (
-      lowerErr.includes('response_format') ||
-      lowerErr.includes('structured') ||
-      lowerErr.includes('json_object') ||
-      lowerErr.includes('unsupported')
-    ) {
-      try {
-        res = await sendOpenRouterRequest(prompt, apiKey, model, false);
-      } catch {
-        return {
-          success: false,
-          errorCode: 'NETWORK_ERROR',
-          message: 'Network error reaching OpenRouter.',
-        };
-      }
-    } else {
-      const detail = extractProviderErrorDetail(firstErrText);
+  const latencyMs = Date.now() - startedAt;
+
+  if (!response.ok) {
+    const detail = extractProviderErrorDetail(response.rawBody);
+
+    if (response.status === 400) {
       return {
         success: false,
         errorCode: 400,
@@ -90,23 +127,14 @@ export async function callOpenRouter(
           : 'OpenRouter rejected the request (400).',
       };
     }
-  }
-
-  const latencyMs = Date.now() - startedAt;
-
-  if (!res.ok) {
-    const rawError = await res.text().catch(() => '');
-    const detail = extractProviderErrorDetail(rawError);
-    const retryAfterMs = parseRetryAfterMs(res);
-
-    if (res.status === 401) {
+    if (response.status === 401) {
       return {
         success: false,
         errorCode: 401,
         message: 'OpenRouter API key is invalid or unauthorized.',
       };
     }
-    if (res.status === 402) {
+    if (response.status === 402) {
       return {
         success: false,
         errorCode: 402,
@@ -114,18 +142,18 @@ export async function callOpenRouter(
           'OpenRouter requires credits for that selection. Switch to a :free model or openrouter/free.',
       };
     }
-    if (res.status === 404) {
+    if (response.status === 404) {
       return {
         success: false,
         errorCode: 404,
         message: `OpenRouter free model "${model}" is unavailable or rotated. Refresh free models or pick openrouter/free.`,
       };
     }
-    if (res.status === 429) {
+    if (response.status === 429) {
       return {
         success: false,
         errorCode: 429,
-        retryAfterMs: retryAfterMs ?? 12000,
+        retryAfterMs: response.retryAfterMs ?? 12000,
         message:
           detail ||
           'OpenRouter free-tier rate limit reached. Wait a moment or try openrouter/free.',
@@ -134,14 +162,14 @@ export async function callOpenRouter(
 
     return {
       success: false,
-      errorCode: res.status,
+      errorCode: response.status,
       message: detail
-        ? `OpenRouter error (${res.status}): ${detail}`
-        : `OpenRouter error (${res.status}).`,
+        ? `OpenRouter error (${response.status}): ${detail}`
+        : `OpenRouter error (${response.status}).`,
     };
   }
 
-  const data = (await res.json()) as {
+  const data = JSON.parse(response.rawBody) as {
     choices?: Array<{ message?: { content?: string | null } }>;
   };
   const text = data.choices?.[0]?.message?.content ?? '';

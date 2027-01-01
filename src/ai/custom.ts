@@ -6,6 +6,7 @@ import {
   PROVIDERS,
 } from '@/ai/providers';
 import { ConnectionTestResult, SmartAIResponse } from '@/ai/types';
+import { API_TIMEOUT_MS, isTimeoutError, withRequestTimeout } from '@/lib/http';
 
 export interface CustomProviderOptions {
   baseUrl?: string;
@@ -19,7 +20,13 @@ async function sendCustomChatRequest(
   model: string,
   prompt: string,
   useJsonFormat: boolean,
-): Promise<Response> {
+  signal: AbortSignal,
+): Promise<{
+  ok: boolean;
+  status: number;
+  retryAfterMs?: number;
+  rawBody: string;
+}> {
   const body: Record<string, unknown> = {
     model,
     messages: [
@@ -36,11 +43,19 @@ async function sendCustomChatRequest(
     body.response_format = { type: 'json_object' };
   }
 
-  return fetch(`${baseUrl}/chat/completions`, {
+  const res = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    signal,
   });
+
+  return {
+    ok: res.ok,
+    status: res.status,
+    retryAfterMs: parseRetryAfterMs(res),
+    rawBody: await res.text(),
+  };
 }
 
 function buildNetworkErrorMessage(baseUrl: string): string {
@@ -77,10 +92,55 @@ export async function callCustomProvider(
   const headers = PROVIDERS.custom.headers(options.apiKey);
   const startedAt = Date.now();
 
-  let res: Response;
+  let response: {
+    ok: boolean;
+    status: number;
+    retryAfterMs?: number;
+    rawBody: string;
+  };
   try {
-    res = await sendCustomChatRequest(normalizedBaseUrl, headers, model, prompt, true);
-  } catch {
+    response = await withRequestTimeout(
+      API_TIMEOUT_MS.aiChat,
+      async (signal) => {
+        const first = await sendCustomChatRequest(
+          normalizedBaseUrl,
+          headers,
+          model,
+          prompt,
+          true,
+          signal,
+        );
+        // Fallback gracefully if a local/custom OpenAI-compatible server rejects response_format.
+        if (!first.ok && (first.status === 400 || first.status === 422)) {
+          const lowerErr = first.rawBody.toLowerCase();
+          if (
+            lowerErr.includes('response_format') ||
+            lowerErr.includes('json_object') ||
+            lowerErr.includes('format') ||
+            lowerErr.includes('unsupported')
+          ) {
+            return sendCustomChatRequest(
+              normalizedBaseUrl,
+              headers,
+              model,
+              prompt,
+              false,
+              signal,
+            );
+          }
+        }
+        return first;
+      },
+      'Custom endpoint',
+    );
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return {
+        success: false,
+        errorCode: 'TIMEOUT',
+        message: `${err.message} Check your model or server response time.`,
+      };
+    }
     return {
       success: false,
       errorCode: 'NETWORK_ERROR',
@@ -88,52 +148,28 @@ export async function callCustomProvider(
     };
   }
 
-  // Fallback gracefully if a local/custom OpenAI-compatible server rejects response_format.
-  if (!res.ok && (res.status === 400 || res.status === 422)) {
-    const firstErrText = await res.text().catch(() => '');
-    const lowerErr = firstErrText.toLowerCase();
-    if (
-      lowerErr.includes('response_format') ||
-      lowerErr.includes('json_object') ||
-      lowerErr.includes('format') ||
-      lowerErr.includes('unsupported')
-    ) {
-      try {
-        res = await sendCustomChatRequest(normalizedBaseUrl, headers, model, prompt, false);
-      } catch {
-        return {
-          success: false,
-          errorCode: 'NETWORK_ERROR',
-          message: buildNetworkErrorMessage(normalizedBaseUrl),
-        };
-      }
-    } else {
-      const detail = extractProviderErrorDetail(firstErrText);
-      return {
-        success: false,
-        errorCode: res.status,
-        message: detail
-          ? `Endpoint error (${res.status}): ${detail}`
-          : `Endpoint rejected request (${res.status}).`,
-      };
-    }
-  }
-
   const latencyMs = Date.now() - startedAt;
 
-  if (!res.ok) {
-    const rawError = await res.text().catch(() => '');
-    const detail = extractProviderErrorDetail(rawError);
-    const retryAfterMs = parseRetryAfterMs(res);
+  if (!response.ok) {
+    const detail = extractProviderErrorDetail(response.rawBody);
 
-    if (res.status === 401 || res.status === 403) {
+    if (response.status === 400 || response.status === 422) {
       return {
         success: false,
-        errorCode: res.status,
+        errorCode: response.status,
+        message: detail
+          ? `Endpoint error (${response.status}): ${detail}`
+          : `Endpoint rejected request (${response.status}).`,
+      };
+    }
+    if (response.status === 401 || response.status === 403) {
+      return {
+        success: false,
+        errorCode: response.status,
         message: 'Custom endpoint rejected authentication (401/403). Check your optional API key.',
       };
     }
-    if (res.status === 404) {
+    if (response.status === 404) {
       return {
         success: false,
         errorCode: 404,
@@ -142,25 +178,25 @@ export async function callCustomProvider(
           : `404 Not Found at ${normalizedBaseUrl}/chat/completions. Check base URL and model "${model}".`,
       };
     }
-    if (res.status === 429) {
+    if (response.status === 429) {
       return {
         success: false,
         errorCode: 429,
-        retryAfterMs: retryAfterMs ?? 10000,
+        retryAfterMs: response.retryAfterMs ?? 10000,
         message: detail || 'Custom endpoint rate limit reached (429).',
       };
     }
 
     return {
       success: false,
-      errorCode: res.status,
+      errorCode: response.status,
       message: detail
-        ? `Custom endpoint error (${res.status}): ${detail}`
-        : `Custom endpoint error (${res.status}).`,
+        ? `Custom endpoint error (${response.status}): ${detail}`
+        : `Custom endpoint error (${response.status}).`,
     };
   }
 
-  const data = (await res.json()) as {
+  const data = JSON.parse(response.rawBody) as {
     choices?: Array<{ message?: { content?: string | null } }>;
   };
   const text = data.choices?.[0]?.message?.content ?? '';
@@ -188,34 +224,54 @@ export async function fetchCustomEndpointModels(
   const headers = PROVIDERS.custom.headers(apiKey);
   const startedAt = Date.now();
 
-  let res: Response;
+  let payload: {
+    data?: Array<{ id?: string }>;
+    models?: Array<{ id?: string; name?: string } | string>;
+  };
   try {
-    res = await fetch(`${normalizedBaseUrl}/models`, {
-      method: 'GET',
-      headers,
-    });
-  } catch {
+    payload = await withRequestTimeout(
+      API_TIMEOUT_MS.aiMetadata,
+      async (signal) => {
+        const res = await fetch(`${normalizedBaseUrl}/models`, {
+          method: 'GET',
+          headers,
+          signal,
+        });
+
+        if (!res.ok) {
+          const detail = extractProviderErrorDetail(await res.text().catch(() => ''));
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('Authentication failed (401/403). Check your API key.');
+          }
+          throw new Error(
+            detail
+              ? `Failed to list models (${res.status}): ${detail}`
+              : `Failed to list models (${res.status}) at ${normalizedBaseUrl}/models.`,
+          );
+        }
+
+        return (await res.json()) as {
+          data?: Array<{ id?: string }>;
+          models?: Array<{ id?: string; name?: string } | string>;
+        };
+      },
+      'Endpoint /models request',
+    );
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      throw new Error(err.message);
+    }
+    if (
+      err instanceof Error &&
+      (err.message.startsWith('Authentication failed') ||
+        err.message.startsWith('Failed to list models'))
+    ) {
+      throw err;
+    }
     throw new Error(buildNetworkErrorMessage(normalizedBaseUrl));
   }
 
   const latencyMs = Date.now() - startedAt;
-
-  if (!res.ok) {
-    const detail = extractProviderErrorDetail(await res.text().catch(() => ''));
-    if (res.status === 401 || res.status === 403) {
-      throw new Error('Authentication failed (401/403). Check your API key.');
-    }
-    throw new Error(
-      detail
-        ? `Failed to list models (${res.status}): ${detail}`
-        : `Failed to list models (${res.status}) at ${normalizedBaseUrl}/models.`,
-    );
-  }
-
-  const payload = (await res.json()) as {
-    data?: Array<{ id?: string }>;
-    models?: Array<{ id?: string; name?: string } | string>;
-  };
 
   let models: string[] = [];
   if (Array.isArray(payload.data)) {
