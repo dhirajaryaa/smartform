@@ -102,7 +102,7 @@ export default defineContentScript({
       const lastFilledAt = recentSignatures.get(signature);
       if (lastFilledAt && Date.now() - lastFilledAt < RECENT_FILL_COOLDOWN_MS) {
         showToast({
-          message: 'Form just filled — wait a moment before refilling.',
+          message: 'Form just filled. Wait a moment before refilling.',
           type: 'warning',
         });
         return {
@@ -204,7 +204,7 @@ export default defineContentScript({
 
         if (response?.status === 'rate_limited') {
           showToast({
-            message: response.message || 'Rate limited — please wait a few seconds.',
+            message: response.message || 'Rate limited. Please wait a few seconds.',
             type: 'warning',
             duration: 4500,
           });

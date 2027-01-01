@@ -84,7 +84,7 @@ export async function checkAndReserveAiSlot(
       allowed: false,
       waitMs,
       reason: 'upstream_429',
-      message: `Rate limited — try again in ${formatWaitSeconds(waitMs)}.`,
+      message: `Rate limited. Try again in ${formatWaitSeconds(waitMs)}.`,
     };
   }
 
@@ -98,7 +98,7 @@ export async function checkAndReserveAiSlot(
         allowed: false,
         waitMs,
         reason: 'cooldown',
-        message: `Rate limited — wait ${formatWaitSeconds(waitMs)} before filling again.`,
+        message: `Rate limited. Wait ${formatWaitSeconds(waitMs)} before filling again.`,
       };
     }
 
@@ -108,7 +108,7 @@ export async function checkAndReserveAiSlot(
         allowed: false,
         waitMs,
         reason: 'window_cap',
-        message: `Rate limit reached — try again in ${formatWaitSeconds(waitMs)}.`,
+        message: `Rate limit reached. Try again in ${formatWaitSeconds(waitMs)}.`,
       };
     }
   }
@@ -155,7 +155,7 @@ export async function checkAndReserveMailSlot(
       allowed: false,
       waitMs,
       reason: 'mail_backoff',
-      message: `Temp mail rate limited — retry in ${formatWaitSeconds(waitMs)}.`,
+      message: `Temp mail rate limited. Retry in ${formatWaitSeconds(waitMs)}.`,
     };
   }
 
@@ -170,7 +170,7 @@ export async function checkAndReserveMailSlot(
       allowed: false,
       waitMs,
       reason: 'mail_cooldown',
-      message: `Mail checked recently — try again in ${formatWaitSeconds(waitMs)}.`,
+      message: `Mail checked recently. Try again in ${formatWaitSeconds(waitMs)}.`,
     };
   }
 

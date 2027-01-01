@@ -20,7 +20,7 @@ export const OPENROUTER_FREE_MODELS: ReadonlyArray<OpenRouterModelOption> = [
     name: 'OpenRouter: Auto Free Router',
     contextLength: 200000,
     supportsJsonMode: true,
-    note: 'Recommended — automatically routes to an available free model',
+    note: 'Recommended: automatically routes to an available free model',
   },
   {
     id: 'google/gemma-4-31b-it:free',

@@ -99,7 +99,7 @@ async function parseErrorResponse(res: Response): Promise<GrabMailApiError> {
     message =
       slug === 'daily_limit_reached'
         ? `Temp mail daily limit reached. Retry in ${waitSec}s.`
-        : `Temp mail rate limited — retry in ${waitSec}s.`;
+        : `Temp mail rate limited. Retry in ${waitSec}s.`;
   }
 
   return new GrabMailApiError(message, res.status, slug, retryAfterMs);
