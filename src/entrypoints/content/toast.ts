@@ -1,6 +1,8 @@
-type ToastType = 'success' | 'error' | 'info' | 'loading';
+import type { ThemeMode } from '@/lib/storage';
 
-interface ToastOptions {
+export type ToastType = 'success' | 'error' | 'info' | 'loading' | 'warning';
+
+export interface ToastOptions {
   message: string;
   type?: ToastType;
   duration?: number;
@@ -10,16 +12,44 @@ export interface ToastHandle {
   dismiss: () => void;
 }
 
-const HOST_ID = '__smartform_toast_host__';
+interface ActiveToastEntry {
+  key: string;
+  el: HTMLElement;
+  timerId: number | null;
+  dismiss: () => void;
+}
 
-let activeToast: HTMLElement | null = null;
-let activeHideTimer: number | null = null;
+const HOST_ID = '__smartform_toast_host__';
+const MAX_TOAST_STACK = 3;
+
+const activeStack: ActiveToastEntry[] = [];
+let currentThemeMode: ThemeMode = 'system';
+
+function syncStackTheme(stack: HTMLElement) {
+  if (currentThemeMode === 'light' || currentThemeMode === 'dark') {
+    stack.setAttribute('data-theme', currentThemeMode);
+  } else {
+    stack.removeAttribute('data-theme');
+  }
+}
+
+export function setToastTheme(theme: ThemeMode) {
+  currentThemeMode = theme;
+  const existingHost = document.getElementById(HOST_ID);
+  const stack = existingHost?.shadowRoot?.getElementById('sf-toast-stack');
+  if (stack) {
+    syncStackTheme(stack);
+  }
+}
 
 function ensureToastStack(): HTMLElement {
   const existingHost = document.getElementById(HOST_ID);
   if (existingHost?.shadowRoot) {
     const existingStack = existingHost.shadowRoot.getElementById('sf-toast-stack');
-    if (existingStack) return existingStack;
+    if (existingStack) {
+      syncStackTheme(existingStack);
+      return existingStack;
+    }
   }
 
   const host = document.createElement('div');
@@ -39,6 +69,18 @@ function ensureToastStack(): HTMLElement {
       all: initial;
     }
     #sf-toast-stack {
+      --sf-t-bg: #ffffff;
+      --sf-t-ink: #0f172a;
+      --sf-t-border: #cbd5e1;
+      --sf-t-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      --sf-t-close: rgba(15, 23, 42, 0.55);
+      --sf-t-close-hover-bg: rgba(15, 23, 42, 0.08);
+      --sf-t-close-hover-ink: #0f172a;
+      --sf-t-success: #15803d;
+      --sf-t-error: #b91c1c;
+      --sf-t-warning: #b45309;
+      --sf-t-info: #2563eb;
+
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -46,28 +88,68 @@ function ensureToastStack(): HTMLElement {
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
+    #sf-toast-stack[data-theme="dark"] {
+      --sf-t-bg: #111827;
+      --sf-t-ink: #f8fafc;
+      --sf-t-border: rgba(255, 255, 255, 0.14);
+      --sf-t-shadow: 0 12px 28px rgba(2, 6, 23, 0.42);
+      --sf-t-close: rgba(248, 250, 252, 0.6);
+      --sf-t-close-hover-bg: rgba(255, 255, 255, 0.1);
+      --sf-t-close-hover-ink: #ffffff;
+      --sf-t-success: #4ade80;
+      --sf-t-error: #f87171;
+      --sf-t-warning: #fbbf24;
+      --sf-t-info: #60a5fa;
+    }
+    @media (prefers-color-scheme: dark) {
+      #sf-toast-stack:not([data-theme="light"]) {
+        --sf-t-bg: #111827;
+        --sf-t-ink: #f8fafc;
+        --sf-t-border: rgba(255, 255, 255, 0.14);
+        --sf-t-shadow: 0 12px 28px rgba(2, 6, 23, 0.42);
+        --sf-t-close: rgba(248, 250, 252, 0.6);
+        --sf-t-close-hover-bg: rgba(255, 255, 255, 0.1);
+        --sf-t-close-hover-ink: #ffffff;
+        --sf-t-success: #4ade80;
+        --sf-t-error: #f87171;
+        --sf-t-warning: #fbbf24;
+        --sf-t-info: #60a5fa;
+      }
+    }
     .sf-toast {
+      position: relative;
+      overflow: hidden;
       pointer-events: auto;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 9px;
-      max-width: min(360px, calc(100vw - 24px));
-      padding: 9px 13px;
-      border-radius: 10px;
-      background: #111827;
-      color: #f9fafb;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      gap: 10px;
+      min-width: 220px;
+      max-width: min(390px, calc(100vw - 24px));
+      padding: 10px 12px 11px;
+      border-radius: 11px;
+      background: var(--sf-t-bg);
+      color: var(--sf-t-ink);
+      border: 1px solid var(--sf-t-border);
+      box-shadow: var(--sf-t-shadow);
       font-size: 13px;
       font-weight: 500;
       line-height: 1.4;
       opacity: 0;
-      transform: translateY(-6px);
+      transform: translateY(-8px) scale(0.98);
       transition: opacity 160ms ease, transform 160ms ease;
     }
     .sf-toast[data-visible="true"] {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
+    }
+    .sf-toast[data-type="warning"] {
+      border-color: color-mix(in srgb, var(--sf-t-warning) 45%, transparent);
+    }
+    .sf-toast[data-type="error"] {
+      border-color: color-mix(in srgb, var(--sf-t-error) 45%, transparent);
+    }
+    .sf-toast[data-type="success"] {
+      border-color: color-mix(in srgb, var(--sf-t-success) 40%, transparent);
     }
     .sf-toast-icon {
       display: inline-flex;
@@ -77,29 +159,83 @@ function ensureToastStack(): HTMLElement {
       width: 16px;
       height: 16px;
     }
-    .sf-toast-icon[data-type="success"] { color: #4ade80; }
-    .sf-toast-icon[data-type="error"] { color: #f87171; }
+    .sf-toast-icon[data-type="success"] { color: var(--sf-t-success); }
+    .sf-toast-icon[data-type="error"] { color: var(--sf-t-error); }
+    .sf-toast-icon[data-type="warning"] { color: var(--sf-t-warning); }
     .sf-toast-icon[data-type="info"],
-    .sf-toast-icon[data-type="loading"] { color: #60a5fa; }
+    .sf-toast-icon[data-type="loading"] { color: var(--sf-t-info); }
+    .sf-toast-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .sf-toast-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--sf-t-close);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .sf-toast-close:hover {
+      background: var(--sf-t-close-hover-bg);
+      color: var(--sf-t-close-hover-ink);
+    }
+    .sf-toast-close:focus-visible {
+      outline: 2px solid var(--sf-t-info);
+      outline-offset: 1px;
+    }
+    .sf-toast-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: currentColor;
+      opacity: 0.45;
+      transform-origin: left center;
+      animation: sf-toast-drain var(--sf-duration, 3200ms) linear forwards;
+    }
+    .sf-toast[data-type="success"] .sf-toast-progress { color: var(--sf-t-success); }
+    .sf-toast[data-type="error"] .sf-toast-progress { color: var(--sf-t-error); }
+    .sf-toast[data-type="warning"] .sf-toast-progress { color: var(--sf-t-warning); }
+    .sf-toast[data-type="info"] .sf-toast-progress { color: var(--sf-t-info); }
     .sf-spin {
       animation: sf-rotate 850ms linear infinite;
     }
     @keyframes sf-rotate {
       to { transform: rotate(360deg); }
     }
+    @keyframes sf-toast-drain {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
     @media (prefers-reduced-motion: reduce) {
       .sf-toast {
         transition: none;
         transform: none;
       }
-      .sf-spin {
+      .sf-spin,
+      .sf-toast-progress {
         animation: none;
+      }
+      .sf-toast-progress {
+        display: none;
       }
     }
   `;
 
   const stack = document.createElement('div');
   stack.id = 'sf-toast-stack';
+  syncStackTheme(stack);
 
   shadow.appendChild(style);
   shadow.appendChild(stack);
@@ -158,6 +294,24 @@ function createIconSvg(type: ToastType): SVGSVGElement {
     return svg;
   }
 
+  if (type === 'warning') {
+    const tri = document.createElementNS(ns, 'path');
+    tri.setAttribute('d', 'M8 2.3 14 13H2L8 2.3Z');
+    tri.setAttribute('stroke', 'currentColor');
+    tri.setAttribute('stroke-width', '1.5');
+    tri.setAttribute('stroke-linejoin', 'round');
+
+    const mark = document.createElementNS(ns, 'path');
+    mark.setAttribute('d', 'M8 6.1v3.2M8 11.2h.01');
+    mark.setAttribute('stroke', 'currentColor');
+    mark.setAttribute('stroke-width', '1.6');
+    mark.setAttribute('stroke-linecap', 'round');
+
+    svg.appendChild(tri);
+    svg.appendChild(mark);
+    return svg;
+  }
+
   if (type === 'error') {
     const circle = document.createElementNS(ns, 'circle');
     circle.setAttribute('cx', '8');
@@ -195,31 +349,74 @@ function createIconSvg(type: ToastType): SVGSVGElement {
   return svg;
 }
 
-function dismissCurrentToast() {
-  if (activeHideTimer !== null) {
-    window.clearTimeout(activeHideTimer);
-    activeHideTimer = null;
+function createCloseSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 14 14');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M3.5 3.5 10.5 10.5M10.5 3.5 3.5 10.5');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.5');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(path);
+  return svg;
+}
+
+function removeEntry(entry: ActiveToastEntry) {
+  const index = activeStack.indexOf(entry);
+  if (index === -1) return;
+  activeStack.splice(index, 1);
+
+  if (entry.timerId !== null) {
+    window.clearTimeout(entry.timerId);
+    entry.timerId = null;
   }
-  if (!activeToast) return;
 
-  const toastToRemove = activeToast;
-  activeToast = null;
-  toastToRemove.setAttribute('data-visible', 'false');
-
+  entry.el.setAttribute('data-visible', 'false');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.setTimeout(() => toastToRemove.remove(), reducedMotion ? 0 : 170);
+  window.setTimeout(() => entry.el.remove(), reducedMotion ? 0 : 170);
 }
 
 export function showToast({
   message,
   type = 'info',
-  duration = type === 'loading' ? 0 : 3200,
+  duration = type === 'loading' ? 0 : 3500,
 }: ToastOptions): ToastHandle {
   const stack = ensureToastStack();
-  dismissCurrentToast();
+  const key = `${type}:${message}`;
+
+  const duplicate = activeStack.find((entry) => entry.key === key);
+  if (duplicate) {
+    if (duplicate.timerId !== null) {
+      window.clearTimeout(duplicate.timerId);
+      duplicate.timerId = null;
+    }
+    if (duration > 0) {
+      duplicate.timerId = window.setTimeout(() => duplicate.dismiss(), duration);
+    }
+    return { dismiss: duplicate.dismiss };
+  }
+
+  if (type !== 'loading') {
+    for (let i = activeStack.length - 1; i >= 0; i -= 1) {
+      if (activeStack[i].key.startsWith('loading:')) {
+        activeStack[i].dismiss();
+      }
+    }
+  }
+
+  while (activeStack.length >= MAX_TOAST_STACK) {
+    activeStack[0].dismiss();
+  }
 
   const toast = document.createElement('div');
   toast.className = 'sf-toast';
+  toast.setAttribute('data-type', type);
   toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
   toast.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
 
@@ -229,30 +426,49 @@ export function showToast({
   iconWrap.appendChild(createIconSvg(type));
 
   const label = document.createElement('span');
+  label.className = 'sf-toast-text';
   label.textContent = message;
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'sf-toast-close';
+  closeBtn.setAttribute('aria-label', 'Dismiss notification');
+  closeBtn.appendChild(createCloseSvg());
 
   toast.appendChild(iconWrap);
   toast.appendChild(label);
+  toast.appendChild(closeBtn);
+
+  if (duration > 0) {
+    const progress = document.createElement('div');
+    progress.className = 'sf-toast-progress';
+    progress.style.setProperty('--sf-duration', `${duration}ms`);
+    toast.appendChild(progress);
+  }
+
   stack.appendChild(toast);
-  activeToast = toast;
+
+  const entry: ActiveToastEntry = {
+    key,
+    el: toast,
+    timerId: null,
+    dismiss: () => removeEntry(entry),
+  };
+
+  closeBtn.addEventListener('click', entry.dismiss);
+  activeStack.push(entry);
 
   requestAnimationFrame(() => {
     toast.setAttribute('data-visible', 'true');
   });
 
   if (duration > 0) {
-    activeHideTimer = window.setTimeout(() => {
-      if (activeToast === toast) {
-        dismissCurrentToast();
-      }
+    entry.timerId = window.setTimeout(() => {
+      entry.dismiss();
     }, duration);
   }
 
   return {
-    dismiss: () => {
-      if (activeToast === toast) {
-        dismissCurrentToast();
-      }
-    },
+    dismiss: entry.dismiss,
   };
 }
