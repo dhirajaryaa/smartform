@@ -1,5 +1,16 @@
 @import "tailwindcss";
-@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/roboto";
+
+@theme {
+  --font-sans:
+    "Roboto Variable",
+    "Roboto",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
 
 :root {
   color-scheme: light dark;
@@ -31,6 +42,19 @@
   --sf-warn-bg: #fff6e5;
   --sf-danger: #b42318;
   --sf-danger-bg: #fef2f1;
+
+  --sf-radius-xs: 4px;
+  --sf-radius-sm: 6px;
+  --sf-radius-md: 8px;
+  --sf-radius-lg: 10px;
+  --sf-radius-xl: 12px;
+  --sf-radius-2xl: 16px;
+
+  --sf-shadow-popover:
+    0 0 0 1px var(--sf-border),
+    0 4px 8px -4px rgba(15, 23, 42, 0.08),
+    0 12px 24px -8px rgba(15, 23, 42, 0.12),
+    0 24px 40px -16px rgba(15, 23, 42, 0.1);
 
   --sf-shadow-shell:
     0 24px 60px -24px rgba(15, 23, 42, 0.35),
@@ -130,14 +154,16 @@ body {
   background-color: var(--sf-bg);
   color: var(--sf-ink);
   font-family:
-    "Instrument Sans Variable",
-    "Instrument Sans",
+    "Roboto Variable",
+    "Roboto",
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -173,8 +199,8 @@ body.sf-popup-body {
 @layer components {
   .sf-shell {
     width: 400px;
-    height: 580px;
-    max-height: 590px;
+    height: 600px;
+    max-height: 600px;
     background-color: var(--sf-bg);
     color: var(--sf-ink);
     display: flex;
@@ -187,7 +213,7 @@ body.sf-popup-body {
       width: 100%;
       max-width: 400px;
       border: 1px solid var(--sf-border);
-      border-radius: 16px;
+      border-radius: var(--sf-radius-2xl);
       box-shadow: var(--sf-shadow-shell);
     }
   }
@@ -209,7 +235,7 @@ body.sf-popup-body {
 
   .sf-scroll::-webkit-scrollbar-thumb {
     background-color: var(--sf-border-strong);
-    border-radius: 4px;
+    border-radius: var(--sf-radius-sm);
     border: 2px solid transparent;
     background-clip: padding-box;
   }
@@ -217,13 +243,20 @@ body.sf-popup-body {
   .sf-card {
     background-color: var(--sf-surface);
     border: 1px solid var(--sf-border);
-    border-radius: 12px;
+    border-radius: var(--sf-radius-xl);
+  }
+
+  .sf-menu {
+    background-color: var(--sf-surface);
+    border: 1px solid var(--sf-border-strong);
+    border-radius: var(--sf-radius-xl);
+    box-shadow: var(--sf-shadow-popover);
   }
 
   .sf-input-well {
     background-color: var(--sf-surface);
     border: 1px solid var(--sf-border-control);
-    border-radius: 8px;
+    border-radius: var(--sf-radius-md);
     color: var(--sf-ink);
     transition:
       border-color 150ms ease,
@@ -261,7 +294,10 @@ body.sf-popup-body {
   input[type="checkbox"],
   input[type="radio"],
   label:has(input[type="checkbox"], input[type="radio"]),
-  [role="button"]
+  [role="button"],
+  [role="tab"],
+  [role="radio"],
+  [role="option"]
 ) {
   cursor: pointer;
 }
@@ -271,7 +307,7 @@ body.sf-popup-body {
   cursor: not-allowed;
 }
 
-:where(button, a[href], summary, [role="button"]):not(:disabled):not(
+:where(button, a[href], summary, [role="button"], [role="tab"], [role="radio"]):not(:disabled):not(
     [aria-disabled="true"]
   ):active {
   opacity: 0.8;
@@ -285,7 +321,9 @@ body.sf-popup-body {
   select,
   input[type="checkbox"],
   input[type="radio"],
-  [role="button"]
+  [role="button"],
+  [role="tab"],
+  [role="radio"]
 ):focus-visible {
   outline: 2px solid var(--sf-ring);
   outline-offset: 2px;
@@ -298,10 +336,10 @@ body.sf-popup-body {
 
 /* Welcome page mobile touch targets and footer stacking */
 @media (max-width: 640px) {
-  body:not(.sf-popup-body) footer {
+  body:not(.sf-popup-body) footer .sf-welcome-footer-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 12px;
   }
 
   body:not(.sf-popup-body) nav[aria-label="Developer links"] a {
@@ -312,8 +350,6 @@ body.sf-popup-body {
   body:not(.sf-popup-body) [role="radiogroup"] button {
     min-width: 44px;
     min-height: 44px;
-    padding-left: 12px;
-    padding-right: 12px;
   }
 }
 

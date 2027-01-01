@@ -197,7 +197,7 @@ export function setFormActiveStyle(
       color: var(--sf-pill-ink);
       border: 1px solid var(--sf-pill-border);
       box-shadow: var(--sf-pill-shadow);
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+      font-family: "Roboto Variable", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       font-size: 11px;
       font-weight: 600;
       line-height: 1.3;

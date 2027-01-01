@@ -55,12 +55,12 @@ function ensureToastStack(): HTMLElement {
   const host = document.createElement('div');
   host.id = HOST_ID;
   host.style.position = 'fixed';
-  host.style.top = '16px';
+  host.style.top = '20px';
   host.style.left = '50%';
   host.style.transform = 'translateX(-50%)';
   host.style.zIndex = '2147483647';
   host.style.pointerEvents = 'none';
-  host.style.maxWidth = 'calc(100vw - 24px)';
+  host.style.maxWidth = 'calc(100vw - 32px)';
 
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
@@ -72,7 +72,11 @@ function ensureToastStack(): HTMLElement {
       --sf-t-bg: #ffffff;
       --sf-t-ink: #0f172a;
       --sf-t-border: #cbd5e1;
-      --sf-t-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+      --sf-t-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.04),
+        0 1px 1px -0.5px rgba(15, 23, 42, 0.04),
+        0 3px 3px -1.5px rgba(15, 23, 42, 0.04),
+        0 12px 24px -8px rgba(15, 23, 42, 0.12);
       --sf-t-close: rgba(15, 23, 42, 0.55);
       --sf-t-close-hover-bg: rgba(15, 23, 42, 0.08);
       --sf-t-close-hover-ink: #0f172a;
@@ -84,15 +88,17 @@ function ensureToastStack(): HTMLElement {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+      gap: 10px;
+      font-family: "Roboto Variable", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     #sf-toast-stack[data-theme="dark"] {
       --sf-t-bg: #111827;
       --sf-t-ink: #f8fafc;
       --sf-t-border: rgba(255, 255, 255, 0.14);
-      --sf-t-shadow: 0 12px 28px rgba(2, 6, 23, 0.42);
+      --sf-t-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04),
+        0 12px 28px rgba(2, 6, 23, 0.42);
       --sf-t-close: rgba(248, 250, 252, 0.6);
       --sf-t-close-hover-bg: rgba(255, 255, 255, 0.1);
       --sf-t-close-hover-ink: #ffffff;
@@ -106,7 +112,9 @@ function ensureToastStack(): HTMLElement {
         --sf-t-bg: #111827;
         --sf-t-ink: #f8fafc;
         --sf-t-border: rgba(255, 255, 255, 0.14);
-        --sf-t-shadow: 0 12px 28px rgba(2, 6, 23, 0.42);
+        --sf-t-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.04),
+          0 12px 28px rgba(2, 6, 23, 0.42);
         --sf-t-close: rgba(248, 250, 252, 0.6);
         --sf-t-close-hover-bg: rgba(255, 255, 255, 0.1);
         --sf-t-close-hover-ink: #ffffff;
@@ -122,18 +130,19 @@ function ensureToastStack(): HTMLElement {
       pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 10px;
-      min-width: 220px;
-      max-width: min(390px, calc(100vw - 24px));
-      padding: 10px 12px 11px;
-      border-radius: 11px;
+      gap: 12px;
+      min-width: 240px;
+      max-width: min(420px, calc(100vw - 32px));
+      padding: 12px 14px 13px;
+      border-radius: 12px;
       background: var(--sf-t-bg);
       color: var(--sf-t-ink);
       border: 1px solid var(--sf-t-border);
       box-shadow: var(--sf-t-shadow);
       font-size: 13px;
       font-weight: 500;
-      line-height: 1.4;
+      letter-spacing: -0.005em;
+      line-height: 1.45;
       opacity: 0;
       transform: translateY(-8px) scale(0.98);
       transition: opacity 160ms ease, transform 160ms ease;
@@ -178,8 +187,8 @@ function ensureToastStack(): HTMLElement {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 6px;
       flex-shrink: 0;
       padding: 0;
