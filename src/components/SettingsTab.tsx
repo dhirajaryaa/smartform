@@ -23,11 +23,7 @@ import {
   ProviderSettings,
   ResolvedAIConfig,
 } from '@/ai/types';
-import ThemeSwitcher from '@/components/ThemeSwitcher';
-import {
-  DEFAULT_GRABMAIL_DOMAIN,
-  SmartFormPreferences,
-} from '@/lib/storage';
+import { DEFAULT_GRABMAIL_DOMAIN } from '@/lib/storage';
 import {
   containsUnsafeMarkup,
   INPUT_LIMITS,
@@ -50,7 +46,6 @@ interface SettingsTabProps {
   provider: ProviderName;
   providerConfigs: ProviderConfigsMap;
   openrouterModels: OpenRouterModelOption[];
-  preferences: SmartFormPreferences;
   grabMailAddress: string;
   onSelectProvider: (provider: ProviderName) => Promise<void>;
   onUpdateProviderConfig: (
@@ -72,7 +67,6 @@ interface SettingsTabProps {
     message?: string;
   }>;
   onTestConnection: (config: ResolvedAIConfig) => Promise<ConnectionTestResult>;
-  onUpdatePreferences: (patch: Partial<SmartFormPreferences>) => Promise<void>;
   onSetCustomGrabMailName: (localPart: string) => Promise<string | null>;
   onGenerateGrabMailAddress: () => Promise<string>;
 }
@@ -81,14 +75,12 @@ function SettingsTab({
   provider,
   providerConfigs,
   openrouterModels,
-  preferences,
   grabMailAddress,
   onSelectProvider,
   onUpdateProviderConfig,
   onRefreshOpenRouterFreeModels,
   onFetchCustomModels,
   onTestConnection,
-  onUpdatePreferences,
   onSetCustomGrabMailName,
   onGenerateGrabMailAddress,
 }: SettingsTabProps) {
@@ -316,7 +308,7 @@ function SettingsTab({
     <div className="flex flex-col gap-4">
       {/* Provider Switcher */}
       <fieldset className="m-0 border-0 p-0">
-        <legend className="block text-[13px] font-medium tracking-[-0.01em] text-[var(--sf-ink)] mb-2">
+        <legend className="block text-[13px] font-[590] tracking-[-0.01em] text-[var(--sf-ink)] mb-2">
           AI Provider
         </legend>
         <div
@@ -334,7 +326,7 @@ function SettingsTab({
                   'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--sf-ring)]',
                   selected
                     ? 'bg-[var(--sf-accent-soft)] border-[var(--sf-accent)] text-[var(--sf-ink)]'
-                    : 'bg-[var(--sf-surface)] border-[var(--sf-border)] text-[var(--sf-ink-secondary)] hover:border-[var(--sf-border-strong)] hover:text-[var(--sf-ink)]',
+                    : 'bg-[var(--sf-surface)] border-[var(--sf-line)] text-[var(--sf-ink-secondary)] hover:border-[var(--sf-line-strong)] hover:text-[var(--sf-ink)]',
                 ].join(' ')}
               >
                 <input
@@ -364,7 +356,7 @@ function SettingsTab({
             <div className="flex items-center justify-between gap-2 mb-2">
               <label
                 htmlFor="custom-base-url"
-                className="text-[13px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
+                className="text-[13px] font-[590] text-[var(--sf-ink)] inline-flex items-center gap-1.5"
               >
                 <PikaIcon icon={ServerIcon} size={13} strokeWidth={1.85} />
                 <span>Base URL</span>
@@ -421,7 +413,7 @@ function SettingsTab({
           <div className="flex items-center justify-between gap-2 mb-2">
             <label
               htmlFor="provider-api-key"
-              className="text-[13px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
+              className="text-[13px] font-[590] text-[var(--sf-ink)] inline-flex items-center gap-1.5"
             >
               <PikaIcon icon={KeyLeftIcon} size={13} strokeWidth={1.85} />
               <span>
@@ -484,7 +476,7 @@ function SettingsTab({
             <div className="flex items-center justify-between gap-2 mb-2">
               <label
                 htmlFor="openrouter-model"
-                className="text-[13px] font-medium text-[var(--sf-ink)]"
+                className="text-[13px] font-[590] text-[var(--sf-ink)]"
               >
                 Free model selection
               </label>
@@ -572,60 +564,64 @@ function SettingsTab({
                   );
                 })()}
 
-                {modelMenuOpen && (
-                  <div
-                    id="openrouter-model-menu"
-                    role="listbox"
-                    aria-label="OpenRouter free models"
-                    className="sf-menu absolute left-0 right-0 mt-2 w-full max-w-full z-40 overflow-hidden"
-                  >
-                    <div className="max-h-[224px] overflow-y-auto overflow-x-hidden sf-scroll p-1.5">
-                      {openrouterModels.map((m) => {
-                        const selected =
-                          m.id ===
-                          (currentConfig.model || DEFAULT_MODELS.openrouter);
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            role="option"
-                            aria-selected={selected}
-                            onClick={() => {
-                              setModelMenuOpen(false);
-                              void onUpdateProviderConfig('openrouter', {
-                                model: m.id,
-                              });
-                              modelTriggerRef.current?.focus();
-                            }}
-                            className={[
-                              'cursor-pointer w-full px-3 py-2.5 rounded-lg flex items-center justify-between gap-2 text-left min-w-0 transition-colors',
-                              selected
-                                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-ink)]'
-                                : 'text-[var(--sf-ink)] hover:bg-[var(--sf-surface-subtle)]',
-                            ].join(' ')}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <span className="block text-[12.5px] font-medium truncate leading-tight">
-                                {m.name}
-                              </span>
-                              <span className="block font-mono text-[11.5px] text-[var(--sf-ink-muted)] truncate leading-tight mt-1">
-                                {m.id}
-                              </span>
-                            </div>
-                            {selected && (
-                              <PikaIcon
-                                icon={CheckTickCircleIcon}
-                                size={13}
-                                strokeWidth={2}
-                                className="text-[var(--sf-accent-text)] shrink-0"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                <div
+                  id="openrouter-model-menu"
+                  role="listbox"
+                  data-origin="top-center"
+                  aria-label="OpenRouter free models"
+                  aria-hidden={!modelMenuOpen}
+                  className={[
+                    't-dropdown sf-menu absolute left-0 right-0 mt-1.5 w-full max-w-full z-40 overflow-hidden',
+                    modelMenuOpen ? 'is-open' : '',
+                  ].join(' ')}
+                >
+                  <div className="max-h-[224px] overflow-y-auto overflow-x-hidden sf-scroll p-1">
+                    {openrouterModels.map((m) => {
+                      const selected =
+                        m.id ===
+                        (currentConfig.model || DEFAULT_MODELS.openrouter);
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          tabIndex={modelMenuOpen ? 0 : -1}
+                          onClick={() => {
+                            setModelMenuOpen(false);
+                            void onUpdateProviderConfig('openrouter', {
+                              model: m.id,
+                            });
+                            modelTriggerRef.current?.focus();
+                          }}
+                          className={[
+                            'cursor-pointer w-full px-2.5 py-2 rounded-[5px] flex items-center justify-between gap-2 text-left min-w-0 transition-colors',
+                            selected
+                              ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-ink)]'
+                              : 'text-[var(--sf-ink)] hover:bg-[var(--sf-surface-hover)]',
+                          ].join(' ')}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[12px] font-medium truncate leading-tight">
+                              {m.name}
+                            </span>
+                            <span className="block font-mono text-[11px] text-[var(--sf-ink-muted)] truncate leading-tight mt-1">
+                              {m.id}
+                            </span>
+                          </div>
+                          {selected && (
+                            <PikaIcon
+                              icon={CheckTickCircleIcon}
+                              size={12}
+                              strokeWidth={2}
+                              className="text-[var(--sf-accent-text)] shrink-0"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
+                </div>
               </div>
             )}
 
@@ -644,7 +640,7 @@ function SettingsTab({
             <div className="flex items-center justify-between gap-2 mb-2">
               <label
                 htmlFor="custom-model"
-                className="text-[13px] font-medium text-[var(--sf-ink)]"
+                className="text-[13px] font-[590] text-[var(--sf-ink)]"
               >
                 Model ID
               </label>
@@ -716,7 +712,7 @@ function SettingsTab({
             type="button"
             disabled={isTesting}
             onClick={() => void handleTest()}
-            className="sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--sf-border-strong)] bg-[var(--sf-surface)] hover:bg-[var(--sf-surface-subtle)] text-[12.5px] font-medium text-[var(--sf-ink)] transition-colors disabled:opacity-60"
+            className="t-press sf-focus-ring cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg sf-btn-secondary text-[12.5px] font-medium disabled:opacity-60"
           >
             <PikaIcon
               icon={RefreshIcon}
@@ -754,7 +750,7 @@ function SettingsTab({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="settings-grabmail-name"
-            className="text-[13px] font-medium text-[var(--sf-ink)] inline-flex items-center gap-1.5"
+            className="text-[13px] font-[590] text-[var(--sf-ink)] inline-flex items-center gap-1.5"
           >
             <PikaIcon icon={EnvelopeIcon} size={13} strokeWidth={1.85} />
             <span>Temp mail name</span>
@@ -813,7 +809,7 @@ function SettingsTab({
           <button
             type="submit"
             disabled={!canSaveCustomName}
-            className="sf-focus-ring cursor-pointer shrink-0 px-3.5 py-2.5 rounded-lg bg-[var(--sf-accent)] hover:bg-[var(--sf-accent-hover)] text-[var(--sf-accent-ink)] text-[12.5px] font-medium transition-colors disabled:opacity-45"
+            className="t-press sf-focus-ring cursor-pointer shrink-0 px-3.5 py-2.5 rounded-lg sf-btn-primary text-[12.5px] font-medium disabled:opacity-45"
           >
             Save
           </button>
@@ -831,18 +827,6 @@ function SettingsTab({
             {mailSaveNotice.text}
           </p>
         )}
-      </section>
-
-      {/* Appearance Theme Selector */}
-      <section className="sf-card p-4 flex items-center justify-between gap-3">
-        <span className="text-[13px] font-medium text-[var(--sf-ink)]">
-          Appearance
-        </span>
-        <ThemeSwitcher
-          value={preferences.theme}
-          onChange={(next) => void onUpdatePreferences({ theme: next })}
-          compact
-        />
       </section>
 
       {/* Help / Setup Guide Link */}
