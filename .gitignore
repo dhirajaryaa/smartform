@@ -15,6 +15,7 @@ stats-*.json
 .env
 dist
 .vscode
+.agents
 web-ext.config.ts
 
 # Editor directories and files
