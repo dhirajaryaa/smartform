@@ -126,7 +126,7 @@ function MailTab({
               type="button"
               disabled={!effectiveAddress}
               onClick={() => void copyEmail()}
-              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-accent)] hover:bg-[var(--sf-accent-soft)] transition-colors disabled:opacity-50"
+              className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors disabled:opacity-50"
             >
               <PikaIcon
                 icon={copiedEmail ? CopyCopiedIcon : CopyIcon}

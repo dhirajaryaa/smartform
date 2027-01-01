@@ -98,7 +98,7 @@ function FillTab({
               Open Settings to add credentials or pick an OpenRouter :free model.
             </p>
           </div>
-          <span className="text-[11.5px] font-medium text-[var(--sf-accent)] shrink-0 self-center">
+          <span className="text-[11.5px] font-medium text-[var(--sf-accent-text)] shrink-0 self-center">
             Setup
           </span>
         </button>
@@ -124,7 +124,7 @@ function FillTab({
             <h2 className="text-[13px] font-semibold text-[var(--sf-ink)] truncate">
               {activeProfile.name}
             </h2>
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--sf-accent-soft)] text-[var(--sf-accent)] font-medium shrink-0">
+            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)] font-medium shrink-0">
               Active
             </span>
           </div>
@@ -166,7 +166,7 @@ function FillTab({
               icon={EnvelopeIcon}
               size={15}
               strokeWidth={1.9}
-              className="text-[var(--sf-accent)] shrink-0"
+              className="text-[var(--sf-accent-text)] shrink-0"
             />
             <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
               {emailSource === 'profile_email' ? 'Profile Email' : 'Temp Mail'}
@@ -218,7 +218,7 @@ function FillTab({
               onClick={() =>
                 onNavigate(emailSource === 'profile_email' ? 'profiles' : 'mail')
               }
-              className="sf-focus-ring cursor-pointer px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-accent)] hover:bg-[var(--sf-accent-soft)] transition-colors"
+              className="sf-focus-ring cursor-pointer px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)] transition-colors"
             >
               {emailSource === 'profile_email' ? 'Edit' : 'Inbox'}
             </button>
@@ -234,7 +234,7 @@ function FillTab({
               icon={BotIcon}
               size={16}
               strokeWidth={1.85}
-              className="text-[var(--sf-accent)]"
+              className="text-[var(--sf-accent-text)]"
             />
           </div>
           <div className="min-w-0">
@@ -243,7 +243,7 @@ function FillTab({
                 {providerMeta.label}
               </span>
               {provider === 'openrouter' && (
-                <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
+                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--sf-success-bg)] text-[var(--sf-success)]">
                   Free
                 </span>
               )}

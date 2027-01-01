@@ -470,6 +470,7 @@ function ProfilesTab({
                 <button
                   type="button"
                   onClick={() => void onSelectProfile(profile.id)}
+                  aria-pressed={isActive}
                   className="sf-focus-ring cursor-pointer flex-1 min-w-0 text-left rounded-md p-0.5"
                 >
                   <div className="flex items-center gap-2">
@@ -490,7 +491,7 @@ function ProfilesTab({
                       {profile.name}
                     </span>
                     {isActive && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent)] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--sf-accent-text)] shrink-0">
                         <PikaIcon icon={CheckTickCircleIcon} size={12} strokeWidth={2} />
                         Active
                       </span>
@@ -504,7 +505,7 @@ function ProfilesTab({
                   ) : (
                     <p className="mt-1 text-[12px] text-[var(--sf-ink-secondary)] line-clamp-2 break-words">
                       {profile.userInfo.trim() ||
-                        'No details added yet — click Edit to add full profile data.'}
+                        'No details added yet. Click Edit to add full profile data.'}
                     </p>
                   )}
 
@@ -521,7 +522,7 @@ function ProfilesTab({
                         <PikaIcon icon={EnvelopeIcon} size={11} strokeWidth={1.85} />
                         <span className="truncate max-w-[170px]">{displayLabel}</span>
                         {isTemp && (
-                          <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-[var(--sf-surface-subtle)] text-[var(--sf-ink-muted)]">
+                          <span className="font-sans text-[11px] px-1.5 py-0.5 rounded bg-[var(--sf-surface-subtle)] text-[var(--sf-ink-muted)]">
                             {profile.useTempEmail ? 'Temp' : 'Temp fallback'}
                           </span>
                         )}

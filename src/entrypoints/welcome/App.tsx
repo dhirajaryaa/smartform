@@ -35,7 +35,7 @@ const SETUP_STEPS = [
     step: '2',
     icon: UserCircleIcon,
     title: 'Set up one or more profiles',
-    body: 'Save separate personas for work, personal signups, or QA testing. Switch active profiles in one click — only the active profile is sent when filling.',
+    body: 'Save separate personas for work, personal signups, or QA testing. Switch active profiles in one click; only the active profile is sent when filling.',
   },
   {
     step: '3',
@@ -89,14 +89,14 @@ function WelcomeApp() {
           <div className="flex items-start gap-4">
             <Logo size={48} className="shrink-0" />
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--sf-accent-soft)] text-[var(--sf-accent)] text-[11.5px] font-semibold mb-2">
+              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)] text-[11.5px] font-semibold mb-2">
                 <span>SmartForm 2.0</span>
               </div>
               <h1 className="text-2xl font-bold tracking-[-0.02em] text-[var(--sf-ink)]">
-                Intelligent form filling, kept completely local
+                Form filling with profiles you control
               </h1>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--sf-ink-secondary)] max-w-xl">
-                Fill web forms and Google Forms using OpenRouter free models or local LLMs — paired with a built-in temp mail inbox.
+                Fill web forms and Google Forms using OpenRouter free models or local LLMs, paired with a built-in temp mail inbox.
               </p>
             </div>
           </div>
@@ -124,7 +124,7 @@ function WelcomeApp() {
                   className={[
                     'sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-colors',
                     active
-                      ? 'bg-[var(--sf-surface)] text-[var(--sf-ink)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                      ? 'bg-[var(--sf-surface)] text-[var(--sf-accent-text)] border border-[var(--sf-border-strong)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
                       : 'text-[var(--sf-ink-secondary)] border border-transparent hover:text-[var(--sf-ink)]',
                   ].join(' ')}
                 >
@@ -143,7 +143,7 @@ function WelcomeApp() {
               icon={ShieldCheckIcon}
               size={18}
               strokeWidth={1.85}
-              className="text-[var(--sf-accent)] shrink-0 mt-0.5"
+              className="text-[var(--sf-accent-text)] shrink-0 mt-0.5"
             />
             <div>
               <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
@@ -160,7 +160,7 @@ function WelcomeApp() {
               icon={BotIcon}
               size={18}
               strokeWidth={1.85}
-              className="text-[var(--sf-accent)] shrink-0 mt-0.5"
+              className="text-[var(--sf-accent-text)] shrink-0 mt-0.5"
             />
             <div>
               <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
@@ -177,7 +177,7 @@ function WelcomeApp() {
               icon={CheckTickCircleIcon}
               size={18}
               strokeWidth={1.85}
-              className="text-[var(--sf-accent)] shrink-0 mt-0.5"
+              className="text-[var(--sf-accent-text)] shrink-0 mt-0.5"
             />
             <div>
               <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">

@@ -44,7 +44,7 @@ function renderInlines(tokens: MarkdownInlineToken[]) {
         target="_blank"
         rel="noopener noreferrer"
         title={token.href}
-        className="text-[var(--sf-accent)] underline underline-offset-2 hover:opacity-85 break-all"
+        className="text-[var(--sf-accent-text)] underline underline-offset-2 hover:opacity-85 break-all"
       >
         {token.label}
       </a>
