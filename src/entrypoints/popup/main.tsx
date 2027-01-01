@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import "@/assets/style.css";
 import ConfigForm from '@/components/ConfigForm';
 import Links from '@/components/Links';
+import Logo from '@/components/Logo';
 import { Toaster } from 'react-hot-toast';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -10,7 +11,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <>
     <div className='w-100 max-w-md min-h-screen space-y-2 p-4 bg-gray-800 text-gray-50'>
 
-      <h2 className='text-3xl font-extrabold text-center bg-linear-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent'>SmartForm Configure</h2>
+      <div className='flex items-center justify-center gap-3'>
+        <Logo size={36} decorative />
+        <h2 className='text-2xl font-bold tracking-tight text-gray-50'>SmartForm</h2>
+      </div>
       <p className='text-center text-sm text-gray-300'>Configure your form settings and preferences</p>
       <hr className='my-4' />
       {/* Configure form  */}
