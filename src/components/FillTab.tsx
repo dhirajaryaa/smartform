@@ -35,6 +35,7 @@ interface FillTabProps {
   activeConfig: ProviderSettings;
   preferences: SmartFormPreferences;
   effectiveTempEmail: string;
+  emailSource: 'temp_mail' | 'profile_email' | 'none';
   onNavigate: (tab: PopupTabId) => void;
   onToggleAutoFillEmail: (enabled: boolean) => Promise<void>;
 }
@@ -45,6 +46,7 @@ function FillTab({
   activeConfig,
   preferences,
   effectiveTempEmail,
+  emailSource,
   onNavigate,
   onToggleAutoFillEmail,
 }: FillTabProps) {
@@ -156,7 +158,7 @@ function FillTab({
         )}
       </section>
 
-      {/* GrabMail Quick Strip */}
+      {/* Active Email Quick Strip */}
       <section className="sf-card p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
@@ -167,19 +169,29 @@ function FillTab({
               className="text-[var(--sf-accent)] shrink-0"
             />
             <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
-              GrabMail Temp Email
+              {emailSource === 'profile_email' ? 'Profile Email' : 'Temp Mail'}
             </h2>
           </div>
 
-          <label className="cursor-pointer inline-flex items-center gap-1.5 text-[12px] text-[var(--sf-ink-secondary)] select-none">
-            <input
-              type="checkbox"
-              checked={preferences.autoFillTempEmail}
-              onChange={(e) => void onToggleAutoFillEmail(e.target.checked)}
-              className="w-3.5 h-3.5 accent-[var(--sf-accent)] rounded cursor-pointer"
-            />
-            <span>Auto-fill email</span>
-          </label>
+          {isRandomProfile ? (
+            <label className="cursor-pointer inline-flex items-center gap-1.5 text-[12px] text-[var(--sf-ink-secondary)] select-none">
+              <input
+                type="checkbox"
+                checked={preferences.autoFillTempEmail}
+                onChange={(e) => void onToggleAutoFillEmail(e.target.checked)}
+                className="w-3.5 h-3.5 accent-[var(--sf-accent)] rounded cursor-pointer"
+              />
+              <span>Auto-fill email</span>
+            </label>
+          ) : (
+            <span className="text-[11px] font-medium text-[var(--sf-ink-muted)]">
+              {emailSource === 'profile_email'
+                ? 'Default profile'
+                : activeProfile.useTempEmail
+                  ? 'Temp mail'
+                  : 'Temp fallback'}
+            </span>
+          )}
         </div>
 
         <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[var(--sf-surface-subtle)] border border-[var(--sf-border)] px-2.5 py-1.5">
@@ -191,7 +203,7 @@ function FillTab({
               type="button"
               disabled={!effectiveTempEmail}
               onClick={() => void copyEmail(effectiveTempEmail)}
-              aria-label="Copy temp email"
+              aria-label="Copy email"
               className="sf-focus-ring cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-ink-secondary)] hover:text-[var(--sf-ink)] hover:bg-[var(--sf-surface)] transition-colors disabled:opacity-50"
             >
               <PikaIcon
@@ -203,10 +215,12 @@ function FillTab({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('mail')}
+              onClick={() =>
+                onNavigate(emailSource === 'profile_email' ? 'profiles' : 'mail')
+              }
               className="sf-focus-ring cursor-pointer px-2 py-1 rounded text-[11.5px] font-medium text-[var(--sf-accent)] hover:bg-[var(--sf-accent-soft)] transition-colors"
             >
-              Inbox
+              {emailSource === 'profile_email' ? 'Edit' : 'Inbox'}
             </button>
           </div>
         </div>

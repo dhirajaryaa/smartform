@@ -21,7 +21,11 @@ import SettingsTab from '@/components/SettingsTab';
 import useFormData from '@/hooks/useFormData';
 import { useGrabMail } from '@/hooks/useGrabMail';
 import { PROVIDERS } from '@/ai/providers';
-import { ProfileAccent, ThemeMode } from '@/lib/storage';
+import {
+  ProfileAccent,
+  resolveActiveFillEmail,
+  ThemeMode,
+} from '@/lib/storage';
 
 const ACCENT_DOT: Record<ProfileAccent, string> = {
   blue: 'bg-blue-500',
@@ -290,19 +294,29 @@ function App() {
           activeTab === 'mail' ? 'flex flex-col overflow-hidden' : 'sf-scroll',
         ].join(' ')}
       >
-        {activeTab === 'fill' && (
-          <FillTab
-            activeProfile={activeProfile}
-            provider={provider}
-            activeConfig={activeConfig}
-            preferences={preferences}
-            effectiveTempEmail={grabMail.effectiveAddress}
-            onNavigate={setActiveTab}
-            onToggleAutoFillEmail={(enabled) =>
-              updatePreferences({ autoFillTempEmail: enabled })
-            }
-          />
-        )}
+        {activeTab === 'fill' && (() => {
+          const resolvedEmail = resolveActiveFillEmail(
+            activeProfile,
+            grabMail.effectiveAddress,
+            preferences.autoFillTempEmail,
+          );
+          return (
+            <FillTab
+              activeProfile={activeProfile}
+              provider={provider}
+              activeConfig={activeConfig}
+              preferences={preferences}
+              effectiveTempEmail={
+                resolvedEmail.email || grabMail.effectiveAddress
+              }
+              emailSource={resolvedEmail.source}
+              onNavigate={setActiveTab}
+              onToggleAutoFillEmail={(enabled) =>
+                updatePreferences({ autoFillTempEmail: enabled })
+              }
+            />
+          );
+        })()}
 
         {activeTab === 'profiles' && (
           <ProfilesTab
